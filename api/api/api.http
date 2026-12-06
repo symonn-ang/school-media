@@ -1,0 +1,25 @@
+@apiAddress = http://localhost:5113
+
+
+GET {{apiAddress}}/api/AcademicPrograms/GetAllPrograms/
+Accept: application/json
+
+###
+
+POST {{apiAddress}}/api/AcademicPrograms/AddProgram/
+Content-Type: application/json
+{
+  "programName": "BSBA"
+}
+
+###
+
+DELETE {{apiAddress}}/api/AcademicPrograms/DeleteProgram/1
+Accept: application/json
+
+###
+
+GET {{apiAddress}}/weatherforecast/
+Accept: application/json
+
+###

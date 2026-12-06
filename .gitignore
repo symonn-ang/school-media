@@ -1,0 +1,94 @@
+bin/
+obj/
+[Bb]in/
+[Oo]bj/
+*.user
+*.userosscache
+*.suo
+*.userprefs
+*.sln.docstates
+.vs/
+*.rsuser
+project.lock.json
+artifacts/
+*.dbmdl
+*.jfm
+*.pfx
+*.publishsettings
+PublishScripts/
+App_Data/
+*.log
+
+# ========================
+# Node / React / Vite
+# ========================
+node_modules/
+dist/
+dist-ssr/
+build/
+.vite/
+*.local
+.npm
+.eslintcache
+*.tsbuildinfo
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# ========================
+# Environment & Secrets
+# ========================
+.env
+.env.*
+!.env.example
+!.env.sample
+appsettings.*.json
+!appsettings.json
+!appsettings.Development.json
+secrets.json
+*.pem
+*.key
+
+# ========================
+# IDE & Editors
+# ========================
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+.idea/
+*.swp
+*.swo
+*~
+
+# ========================
+# OS files
+# ========================
+.DS_Store
+.DS_Store?
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ========================
+# Testing & Coverage
+# ========================
+coverage/
+*.lcov
+TestResults/
+*.trx
+*.coverage
+*.coveragexml
+
+# ========================
+# Misc
+# ========================
+*.tmp
+*.temp
+*.bak
+*.cache
