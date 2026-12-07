@@ -7,6 +7,8 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
+using System.Security.Claims;
 
 namespace api.Controllers
 {
@@ -29,6 +31,43 @@ namespace api.Controllers
             _passwordHasher = passwordHasher;
             _tokenService = tokenService;
             _configuration = configuration;
+        }
+
+        [Authorize]
+        [HttpGet("Me")]
+        public async Task<ActionResult<UserResponseDto>> GetMyProfile()
+        {
+            // Retrieve the logged-in user's ID from their JWT
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int userId))
+            {
+                return Unauthorized();
+            }
+
+            var user = await _context.Users
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(u => u.UserID == userId);
+
+            if (user == null)
+            {
+                return NotFound("User not found.");
+            }
+
+            var response = new UserResponseDto
+            {
+                UserID = user.UserID,
+                Email = user.Email,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Bio = user.Bio,
+                ProfilePicture = user.ProfilePicture,
+                PreferredProgramID = user.PreferredProgramID,
+                RoleName = user.Role.RoleName,
+                AccountStatus = user.AccountStatus
+            };
+
+            return Ok(response);
         }
 
         [HttpPost("Register")]
@@ -189,6 +228,50 @@ namespace api.Controllers
             };
 
             return Ok(response);
+        }
+
+        [Authorize]
+        [HttpPut("Me")]
+        public async Task<IActionResult> UpdateMyProfile(
+            [FromBody] ProfileUpdateDto updateDto)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int userId))
+            {
+                return Unauthorized();
+            }
+
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.UserID == userId);
+
+            if (user == null)
+            {
+                return NotFound("User not found.");
+            }
+
+            // Validate preferred academic program
+            if (updateDto.PreferredProgramID.HasValue)
+            {
+                bool programExists = await _context.AcademicPrograms
+                    .AnyAsync(p => p.ProgramID == updateDto.PreferredProgramID.Value);
+
+                if (!programExists)
+                {
+                    return BadRequest("The selected academic program does not exist.");
+                }
+            }
+
+            // Update editable profile properties
+            user.FirstName = updateDto.FirstName.Trim();
+            user.LastName = updateDto.LastName.Trim();
+            user.Bio = updateDto.Bio?.Trim();
+            user.ProfilePicture = updateDto.ProfilePicture?.Trim();
+            user.PreferredProgramID = updateDto.PreferredProgramID;
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
         }
     }
 }

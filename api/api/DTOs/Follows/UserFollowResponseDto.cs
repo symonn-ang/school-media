@@ -1,0 +1,10 @@
+﻿namespace api.DTOs.Follows
+{
+    public class UserFollowResponseDto
+    {
+        public int UserID { get; set; }
+        public string FirstName { get; set; } = "";
+        public string LastName { get; set; } = "";
+        public string? ProfilePicture { get; set; }
+    }
+}

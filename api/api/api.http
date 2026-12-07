@@ -1,17 +1,8 @@
 @apiAddress = http://localhost:5113
 @apiAddress2 = https://localhost:7192
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50QGhjZGMuZWR1LnBoIiwicm9sZSI6IlN0dWRlbnQiLCJmaXJzdE5hbWUiOiJKb2huIiwibGFzdE5hbWUiOiJEb2UiLCJleHAiOjE3OTY2MTY4NDEsImlzcyI6IkhDREMuU29jaWFsTWVkaWEuQVBJIiwiYXVkIjoiSENEQy5Tb2NpYWxNZWRpYS5DbGllbnQifQ.vcRy_1ZOkf50ZdWQlW4NubgOKguXdtLhfiiT-cL9690
 
-### Users
-
-POST {{apiAddress}}/api/Users/Register
-Content-Type: application/json
-{
-    "email": "student@hcdc.edu.ph",
-    "password": "MySecurePassword123!",
-    "firstName": "John",
-    "lastName": "Doe",
-    "roleName": "Student"
-}
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwiZW1haWwiOiJhZG1pbjFAaGNkYy5lZHUucGgiLCJyb2xlIjoiQWRtaW4iLCJmaXJzdE5hbWUiOiJTdGV2ZSIsImxhc3ROYW1lIjoiSm9icyIsImV4cCI6MTc5NjYxODk5MywiaXNzIjoiSENEQy5Tb2NpYWxNZWRpYS5BUEkiLCJhdWQiOiJIQ0RDLlNvY2lhbE1lZGlhLkNsaWVudCJ9.62EmiJSjXP4JDvSyqzNrxe27MwK9Ohr7xwUSk-Pq36Q
 
 ###
 
@@ -19,14 +10,225 @@ POST {{apiAddress}}/api/Users/Login
 Content-Type: application/json
 
 {
-    "email": "student@hcdc.edu.ph",
-    "password": "MySecurePassword123!"
+    "email": "admin1@hcdc.edu.ph", 
+    "password": "eve123123"
 }
+
+###
+GET {{apiAddress2}}/api/Users/Me
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### Delete Event
+
+DELETE {{apiAddress2}}/api/SchoolEvents/DeleteEvent/1
+Authorization: Bearer {{adminToken}}
+
+### Edit Event
+
+PUT {{apiAddress2}}/api/SchoolEvents/EditEvent/1
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+    "title": "Updated Enrollment Announcement",
+    "description": "Please watch out for further enrollment updates.",
+    "eventType": "Announcement"
+}
+
+### Add Announcement
+
+POST {{apiAddress2}}/api/SchoolEvents/AddEvent
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+    "title": "Enrollment Announcement",
+    "description": "Enrollment details will be announced soon.",
+    "eventType": "Announcement"
+}
+
+### Get All Events
+
+GET {{apiAddress2}}/api/SchoolEvents/GetAllEvents
+Authorization: Bearer {{token}}
+
+### Delete Notification
+
+DELETE {{apiAddress2}}/api/Notifications/DeleteNotification/2
+Authorization: Bearer {{token}}
+
+### Mark All As Read
+
+PUT {{apiAddress2}}/api/Notifications/MarkAllAsRead
+Authorization: Bearer {{token}}
+
+### Mark Notification As Read
+
+PUT {{apiAddress2}}/api/Notifications/MarkAsRead/2
+Authorization: Bearer {{token}}
+
+### Get Unread Count
+
+GET {{apiAddress2}}/api/Notifications/GetUnreadCount
+Authorization: Bearer {{token}}
+
+### Get My Notifications
+
+GET {{apiAddress2}}/api/Notifications/GetMyNotifications
+Authorization: Bearer {{token}}
+
+### Unfollow User
+
+DELETE {{apiAddress2}}/api/Follows/UnfollowUser/2
+Authorization: Bearer {{token}}
+
+### Get Following
+
+GET {{apiAddress2}}/api/Follows/GetFollowing/1
+Authorization: Bearer {{token}}
+
+### Get Followers
+
+GET {{apiAddress2}}/api/Follows/GetFollowers/2
+Authorization: Bearer {{token}}
+
+### Follow User
+
+POST {{apiAddress2}}/api/Follows/FollowUser/2
+Authorization: Bearer {{token}}
+
+### Delete like comment
+DELETE {{apiAddress2}}/api/CommentLikes/UnlikeComment/2
+Authorization: Bearer {{token}}
+
+### Like Comment
+
+POST {{apiAddress2}}/api/CommentLikes/LikeComment/2
+Authorization: Bearer {{token}}
+
+### Unlike Post
+
+DELETE {{apiAddress2}}/api/Likes/UnlikePost/1
+Authorization: Bearer {{token}}
+
+### Like Post
+
+POST {{apiAddress2}}/api/Likes/LikePost/1
+Authorization: Bearer {{token}}
+
+### Delete Comment
+
+DELETE {{apiAddress2}}/api/Comments/DeleteComment/1
+Authorization: Bearer {{token}}
+
+### Edit Comment
+
+PUT {{apiAddress2}}/api/Comments/EditComment/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "content": "test update commnte"
+}
+
+### Get Post Comments
+
+GET {{apiAddress2}}/api/Comments/GetPostComments/1
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Add Comment
+
+POST {{apiAddress2}}/api/Comments/AddComment/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "content": "test comment like hre!"
+}
+
+### Delete Post
+
+DELETE {{apiAddress2}}/api/Posts/DeletePost/2
+Authorization: Bearer {{token}}
+
+### Edit Post
+
+PUT {{apiAddress2}}/api/Posts/EditPost/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "content": "test post aaaaaaaaa",
+    "imageURL": null
+}
+
+### Get Specific Post
+
+GET {{apiAddress2}}/api/Posts/GetPost/1
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Get All Posts
+
+GET {{apiAddress2}}/api/Posts/GetAllPosts
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Create Post
+
+POST {{apiAddress2}}/api/Posts/AddPost
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "content": "Hello test",
+    "imageURL": null
+}
+
+### Update My Profile
+
+PUT {{apiAddress2}}/api/Users/Me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "firstName": "John",
+  "lastName": "Doe",
+  "bio": "Computer Science student.",
+  "profilePicture": null,
+  "preferredProgramID": 1
+}
+
+### Get My Profile
+
+GET {{apiAddress2}}/api/Users/Me
+Authorization: Bearer {{token}}
+Accept: application/json
+
+### Registration Roles
+
+GET {{apiAddress2}}/api/Roles/GetRegistrationRoles
+Accept: application/json
+
+### Users
+
+POST {{apiAddress}}/api/Users/Register
+Content-Type: application/json
+{
+    "email": "admin1@hcdc.edu.ph",
+    "password": "eve123123",
+    "firstName": "Steve",
+    "lastName": "Jobs",
+    "roleName": "Admin"
+}
+
 
 ### Academic Programs
 
 GET {{apiAddress2}}/api/AcademicPrograms/GetAllPrograms
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50QGhjZGMuZWR1LnBoIiwicm9sZSI6IlN0dWRlbnQiLCJmaXJzdE5hbWUiOiJKb2huIiwibGFzdE5hbWUiOiJEb2UiLCJleHAiOjE3OTY2MDgxMTksImlzcyI6IkhDREMuU29jaWFsTWVkaWEuQVBJIiwiYXVkIjoiSENEQy5Tb2NpYWxNZWRpYS5DbGllbnQifQ.SlN_WXYFzH8eJQh6FtaRk-USd9GBJyPGTkKyoWD3kpM
+Authorization: Bearer {{token}}
 Accept: application/json
 
 ###
