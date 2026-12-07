@@ -1,23 +1,42 @@
 
-import { useLocation } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 
 const pageTitles: Record<string, string> = {
-  "/": "Home",
-  "/explore": "Explore",
-  "/notifications": "Notifications",
-  "/events": "School Events",
-  "/profile": "My Profile",
+    "/": "Home",
+    "/explore": "Explore",
+    "/notifications": "Notifications",
+    "/events": "School Events",
+    "/profile": "My Profile",
 };
 
 export default function Topbar() {
-  const location = useLocation();
-  const title = pageTitles[location.pathname] ?? "HCDC Social";
+    const location = useLocation();
+    const navigate = useNavigate();
 
-  return (
-    <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur border-b border-border px-4 sm:px-6 py-4">
-      <h2 className="text-xl font-bold text-foreground">
-        {title}
-      </h2>
-    </header>
-  );
+    const isPostPage = location.pathname.startsWith("/posts/");
+    const title = isPostPage
+        ? "Post"
+        : pageTitles[location.pathname] ?? "HCDC Social";
+
+    return (
+        <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur border-b border-border px-4 sm:px-6 py-4">
+            <div className="flex items-center gap-3">
+                {isPostPage && (
+                    <button
+                        type="button"
+                        onClick={() => navigate("/")}
+                        aria-label="Back to Home"
+                        className="p-2 -ml-2 rounded-full text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                    >
+                        <ArrowLeft size={20} />
+                    </button>
+                )}
+
+                <h2 className="text-xl font-bold text-foreground">
+                    {title}
+                </h2>
+            </div>
+        </header>
+    );
 }

@@ -1,4 +1,4 @@
-
+import { useNavigate } from "react-router-dom";
 import { useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import Avatar from "../components/ui/Avatar";
@@ -6,107 +6,49 @@ import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import PostFeed from "../features/posts/PostFeed";
 import type { PostData } from "../features/posts/Post";
-
-const mockPosts: PostData[] = [
-    {
-        id: 1,
-        authorName: "Juan Dela Cruz",
-        username: "juandelacruz",
-        content: "Excited for the upcoming campus events! See you all there!",
-        createdAt: "2h",
-        likesCount: 12,
-        commentsCount: 4,
-        isLiked: false,
-    },
-    {
-        id: 2,
-        authorName: "Maria Santos",
-        username: "mariasantos",
-        content: "Just finished our group project. Finally some time to relax!",
-        createdAt: "5h",
-        likesCount: 24,
-        commentsCount: 8,
-        isLiked: true,
-    },
-    {
-        id: 3,
-        authorName: "Pedro Garcia",
-        username: "pedrogarcia",
-        content: "Anyone else excited about the activities happening this week?",
-        createdAt: "1d",
-        likesCount: 7,
-        commentsCount: 2,
-        isLiked: false,
-    },
-    {
-        id: 4,
-        authorName: "Pedro Garcia",
-        username: "pedrogarcia",
-        content: "Anyone else excited about the activities happening this week?",
-        createdAt: "1d",
-        likesCount: 7,
-        commentsCount: 2,
-        isLiked: false,
-    },
-    {
-        id: 5,
-        authorName: "Pedro Garcia",
-        username: "pedrogarcia",
-        content: "Anyone else excited about the activities happening this week?",
-        createdAt: "1d",
-        likesCount: 7,
-        commentsCount: 2,
-        isLiked: false,
-    },
-];
+import { usePosts } from "../context/PostsContext";
 
 export default function HomePage() {
     const [content, setContent] = useState("");
-    const [posts, setPosts] = useState(mockPosts);
+    const { posts, addPost, toggleLike, removePost } = usePosts();
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
     const handlePost = () => {
         if (!content.trim()) return;
 
-        const newPost: PostData = {
-            id: Date.now(),
-            authorName: "HCDC Student",
-            username: "student",
-            content: content.trim(),
-            createdAt: "now",
-            likesCount: 0,
-            commentsCount: 0,
-            isLiked: false,
-        };
-
-        setPosts((currentPosts) => [newPost, ...currentPosts]);
+        addPost(content.trim());
         setContent("");
+
         if (textareaRef.current) {
             textareaRef.current.style.height = "80px";
         }
     };
 
     const handleLike = (postId: number) => {
-        setPosts((currentPosts) =>
-            currentPosts.map((post) =>
-                post.id === postId
-                    ? {
-                        ...post,
-                        isLiked: !post.isLiked,
-                        likesCount: post.likesCount + (post.isLiked ? -1 : 1),
-                    }
-                    : post
-            )
-        );
+        toggleLike(postId);
     };
 
     const handleComment = (postId: number) => {
-        console.log("Open comments for post:", postId);
+        navigate(`/posts/${postId}`);
+    };
+
+    const handleOpenPost = (postId: number) => {
+        navigate(`/posts/${postId}`);
     };
 
     const handleMore = (postId: number) => {
         console.log("Open post options:", postId);
     };
+
+    const handleDelete = (postId: number) => {
+        removePost(postId);
+    };
+
+    const handleReport = (postId: number, reason: string) => {
+        console.log("Reported post:", postId, "Reason:", reason);
+    };
+
+    const navigate = useNavigate();
 
     return (
         <div className="space-y-0">
@@ -144,9 +86,11 @@ export default function HomePage() {
 
             <PostFeed
                 posts={posts}
+                onOpen={handleOpenPost}
                 onLike={handleLike}
                 onComment={handleComment}
-                onMore={handleMore}
+                onDelete={handleDelete}
+                onReport={handleReport}
             />
         </div>
     );

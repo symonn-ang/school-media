@@ -3,12 +3,14 @@ import Card from "../../components/ui/Card";
 
 type PostFeedProps = {
     posts: PostData[];
+    onOpen: (postId: number) => void;
     onLike: (postId: number) => void;
     onComment: (postId: number) => void;
-    onMore: (postId: number) => void;
+    onDelete: (postId: number) => void;
+    onReport: (postId: number, reason: string) => void;
 };
 
-export default function PostFeed({ posts, onLike, onComment, onMore }: PostFeedProps) {
+export default function PostFeed({ posts, onOpen, onLike, onComment, onDelete, onReport }: PostFeedProps) {
     if (posts.length === 0) {
         return (
             <Card className="p-8 text-center">
@@ -26,9 +28,11 @@ export default function PostFeed({ posts, onLike, onComment, onMore }: PostFeedP
                 <Card key={post.id}>
                     <Post
                         post={post}
+                        onOpen={onOpen}
                         onLike={onLike}
                         onComment={onComment}
-                        onMore={onMore}
+                        onDelete={onDelete}
+                        onReport={onReport}
                     />
                 </Card>
             ))}
