@@ -1,7 +1,32 @@
 @apiAddress = http://localhost:5113
+@apiAddress2 = https://localhost:7192
 
+### Users
 
-GET {{apiAddress}}/api/AcademicPrograms/GetAllPrograms/
+POST {{apiAddress}}/api/Users/Register
+Content-Type: application/json
+{
+    "email": "student@hcdc.edu.ph",
+    "password": "MySecurePassword123!",
+    "firstName": "John",
+    "lastName": "Doe",
+    "roleName": "Student"
+}
+
+###
+
+POST {{apiAddress}}/api/Users/Login
+Content-Type: application/json
+
+{
+    "email": "student@hcdc.edu.ph",
+    "password": "MySecurePassword123!"
+}
+
+### Academic Programs
+
+GET {{apiAddress2}}/api/AcademicPrograms/GetAllPrograms
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50QGhjZGMuZWR1LnBoIiwicm9sZSI6IlN0dWRlbnQiLCJmaXJzdE5hbWUiOiJKb2huIiwibGFzdE5hbWUiOiJEb2UiLCJleHAiOjE3OTY2MDgxMTksImlzcyI6IkhDREMuU29jaWFsTWVkaWEuQVBJIiwiYXVkIjoiSENEQy5Tb2NpYWxNZWRpYS5DbGllbnQifQ.SlN_WXYFzH8eJQh6FtaRk-USd9GBJyPGTkKyoWD3kpM
 Accept: application/json
 
 ###
