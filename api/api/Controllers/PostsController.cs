@@ -26,7 +26,8 @@ namespace api.Controllers
         public async Task<ActionResult<List<PostResponseDto>>> GetAllPosts()
         {
             var posts = await _context.Posts
-                .Where(p => p.User.AccountStatus == "Approved")
+                .Where(p => !p.IsDeleted &&
+                            p.User.AccountStatus == "Approved")
                 .OrderByDescending(p => p.CreatedAt)
                 .Select(p => new PostResponseDto
                 {
@@ -58,6 +59,7 @@ namespace api.Controllers
         {
             var post = await _context.Posts
                 .Where(p => p.PostID == id &&
+                            !p.IsDeleted &&
                             p.User.AccountStatus == "Approved")
                 .Select(p => new PostResponseDto
                 {
@@ -158,7 +160,6 @@ namespace api.Controllers
             );
         }
 
-        // PUT: api/Posts/EditPost/1
         [HttpPut("EditPost/{id:int}")]
         public async Task<IActionResult> EditPost(
             [FromRoute] int id,
@@ -173,7 +174,7 @@ namespace api.Controllers
             }
 
             var post = await _context.Posts
-                .FirstOrDefaultAsync(p => p.PostID == id);
+                .FirstOrDefaultAsync(p => p.PostID == id && !p.IsDeleted);
 
             if (post == null)
             {
@@ -224,18 +225,77 @@ namespace api.Controllers
             var post = await _context.Posts
                 .FirstOrDefaultAsync(p => p.PostID == id);
 
-            if (post == null)
+            if (post == null || post.IsDeleted)
             {
                 return NotFound("Post not found.");
             }
 
-            // Ensure the logged-in user owns the post
             if (post.UserID != userId)
             {
                 return Forbid();
             }
 
-            _context.Posts.Remove(post);
+            // soft delete
+            post.IsDeleted = true;
+            post.DeletedAt = DateTime.UtcNow;
+            post.DeletedBy = userId;
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        // DELETE: api/Posts/AdminDeletePost/1
+        [Authorize(Roles = "Admin")]
+        [HttpDelete("AdminDeletePost/{id:int}")]
+        public async Task<IActionResult> AdminDeletePost(
+            [FromRoute] int id)
+        {
+            // Get the administrator's ID from the JWT
+            var userIdClaim = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int adminId))
+            {
+                return Unauthorized();
+            }
+
+            // Verify that the administrator still exists,
+            // is approved, and actually has the Admin role.
+            var admin = await _context.Users
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(u => u.UserID == adminId);
+
+            if (admin == null ||
+                admin.AccountStatus != "Approved" ||
+                admin.Role.RoleName != "Admin")
+            {
+                return Forbid();
+            }
+
+            // Find the post
+            var post = await _context.Posts
+                .FirstOrDefaultAsync(p => p.PostID == id);
+
+            if (post == null || post.IsDeleted)
+            {
+                return NotFound("Post not found.");
+            }
+
+            // Soft-delete the post
+            post.IsDeleted = true;
+            post.DeletedAt = DateTime.UtcNow;
+            post.DeletedBy = adminId;
+
+            // Record the moderation action
+            var auditLog = new AuditLog
+            {
+                UserID = adminId,
+                Action = "PostRemovedByAdmin",
+                Details = $"Admin {adminId} removed post {post.PostID}, created by user {post.UserID}."
+            };
+
+            _context.AuditLogs.Add(auditLog);
 
             await _context.SaveChangesAsync();
 

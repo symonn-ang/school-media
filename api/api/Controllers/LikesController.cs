@@ -43,6 +43,7 @@ namespace api.Controllers
 
             var post = await _context.Posts
                 .FirstOrDefaultAsync(p => p.PostID == postId &&
+                                          !p.IsDeleted &&
                                           p.User.AccountStatus == "Approved");
 
             if (post == null)
@@ -92,7 +93,9 @@ namespace api.Controllers
             }
 
             var post = await _context.Posts
-                .FirstOrDefaultAsync(p => p.PostID == postId);
+                .FirstOrDefaultAsync(p => p.PostID == postId &&
+                                          !p.IsDeleted &&
+                                          p.User.AccountStatus == "Approved");
 
             if (post == null)
             {

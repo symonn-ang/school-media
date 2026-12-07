@@ -1,8 +1,11 @@
 @apiAddress = http://localhost:5113
 @apiAddress2 = https://localhost:7192
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50QGhjZGMuZWR1LnBoIiwicm9sZSI6IlN0dWRlbnQiLCJmaXJzdE5hbWUiOiJKb2huIiwibGFzdE5hbWUiOiJEb2UiLCJleHAiOjE3OTY2MTY4NDEsImlzcyI6IkhDREMuU29jaWFsTWVkaWEuQVBJIiwiYXVkIjoiSENEQy5Tb2NpYWxNZWRpYS5DbGllbnQifQ.vcRy_1ZOkf50ZdWQlW4NubgOKguXdtLhfiiT-cL9690
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0IiwiZW1haWwiOiJzdHVkZW50M0BoY2RjLmVkdS5waCIsInJvbGUiOiJTdHVkZW50IiwiZmlyc3ROYW1lIjoiU2FyYSIsImxhc3ROYW1lIjoiQm91c3RhbnkiLCJleHAiOjE3OTY2Mjk5NTksImlzcyI6IkhDREMuU29jaWFsTWVkaWEuQVBJIiwiYXVkIjoiSENEQy5Tb2NpYWxNZWRpYS5DbGllbnQifQ.tajNZCtpThAyK0tf1Mved8fcGpNsAc2jMHJ9O1Kxoqs
 
-@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwiZW1haWwiOiJhZG1pbjFAaGNkYy5lZHUucGgiLCJyb2xlIjoiQWRtaW4iLCJmaXJzdE5hbWUiOiJTdGV2ZSIsImxhc3ROYW1lIjoiSm9icyIsImV4cCI6MTc5NjYxODk5MywiaXNzIjoiSENEQy5Tb2NpYWxNZWRpYS5BUEkiLCJhdWQiOiJIQ0RDLlNvY2lhbE1lZGlhLkNsaWVudCJ9.62EmiJSjXP4JDvSyqzNrxe27MwK9Ohr7xwUSk-Pq36Q
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwiZW1haWwiOiJhZG1pbjFAaGNkYy5lZHUucGgiLCJyb2xlIjoiQWRtaW4iLCJmaXJzdE5hbWUiOiJTdGV2ZSIsImxhc3ROYW1lIjoiSm9icyIsImV4cCI6MTc5NjYyOTgyNSwiaXNzIjoiSENEQy5Tb2NpYWxNZWRpYS5BUEkiLCJhdWQiOiJIQ0RDLlNvY2lhbE1lZGlhLkNsaWVudCJ9.wHUOJ5b0R_Qs0qGZ8vFVWYUVdmMIJoYGtQD0_0kwlSA
+
+@dummyPass = MySecurePassword123!
+@dummyPass2 = eve123123 
 
 ###
 
@@ -10,8 +13,79 @@ POST {{apiAddress}}/api/Users/Login
 Content-Type: application/json
 
 {
-    "email": "admin1@hcdc.edu.ph", 
-    "password": "eve123123"
+    "email": "student3@hcdc.edu.ph", 
+    "password": "MySecurePassword123!"
+}
+
+### Admin removes a post
+DELETE {{apiAddress2}}/api/Posts/AdminDeletePost/6
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+
+###
+
+PUT {{apiAddress2}}/api/Users/ReactivateUser/4
+Authorization: Bearer {{adminToken}}
+
+###
+PUT {{apiAddress2}}/api/Users/SuspendUser/4
+Authorization: Bearer {{adminToken}}
+
+###
+
+PUT {{apiAddress2}}/api/Users/RejectUser/5
+Authorization: Bearer {{adminToken}}
+
+### approve admin priv
+
+PUT {{apiAddress2}}/api/Users/ApproveUser/4
+Authorization: Bearer {{adminToken}}
+
+###
+
+GET {{apiAddress2}}/api/Users/GetPendingUsers
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+###
+
+GET {{apiAddress2}}/api/AuditLogs/GetLog/1
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### auditlogs
+
+GET {{apiAddress2}}/api/AuditLogs/GetAllLogs
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### resolve
+PUT {{apiAddress2}}/api/Reports/ReviewReport/1
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+    "status": "Resolved"
+}
+
+###
+GET {{apiAddress2}}/api/Reports/GetPendingReports
+Authorization: Bearer {{adminToken}}
+
+### report solve admin
+
+GET {{apiAddress2}}/api/Reports/GetAllReports
+Authorization: Bearer {{adminToken}}
+
+### report
+
+POST {{apiAddress2}}/api/Reports/ReportPost/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+    "reason": "This post contains inappropriate content."
 }
 
 ###
@@ -150,7 +224,7 @@ Content-Type: application/json
 
 ### Delete Post
 
-DELETE {{apiAddress2}}/api/Posts/DeletePost/2
+DELETE {{apiAddress2}}/api/Posts/DeletePost/5
 Authorization: Bearer {{token}}
 
 ### Edit Post
@@ -166,7 +240,7 @@ Content-Type: application/json
 
 ### Get Specific Post
 
-GET {{apiAddress2}}/api/Posts/GetPost/1
+GET {{apiAddress2}}/api/Posts/GetPost/4
 Authorization: Bearer {{token}}
 Accept: application/json
 
@@ -183,8 +257,8 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-    "content": "Hello test",
-    "imageURL": null
+    "content": "Hello test delete agaig",
+    "imageURL": null  
 }
 
 ### Update My Profile
@@ -217,11 +291,11 @@ Accept: application/json
 POST {{apiAddress}}/api/Users/Register
 Content-Type: application/json
 {
-    "email": "admin1@hcdc.edu.ph",
-    "password": "eve123123",
-    "firstName": "Steve",
-    "lastName": "Jobs",
-    "roleName": "Admin"
+    "email": "student4@hcdc.edu.ph",
+    "password": "MySecurePassword123!",
+    "firstName": "Jake",
+    "lastName": "Fin",
+    "roleName": "Student"
 }
 
 

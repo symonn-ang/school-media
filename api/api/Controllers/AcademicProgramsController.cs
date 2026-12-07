@@ -19,7 +19,7 @@ namespace api.Controllers
             _context = context;
         }
 
-        //[AllowAnonymous]
+        [AllowAnonymous]
         [HttpGet("GetAllPrograms")]
         public async Task<ActionResult<List<AcademicProgram>>> GetAcademicPrograms()
         {
@@ -28,6 +28,7 @@ namespace api.Controllers
             return Ok(programs);
         }
 
+        [AllowAnonymous]
         [HttpGet("GetProgram/{id:int}")]
         public async Task<ActionResult<AcademicProgram>> GetProgram([FromRoute] int id)
         {

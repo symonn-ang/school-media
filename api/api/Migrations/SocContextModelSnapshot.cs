@@ -279,9 +279,20 @@ namespace api.Migrations
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETDATE()");
 
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DeletedBy")
+                        .HasColumnType("int");
+
                     b.Property<string>("ImageURL")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<int>("LikeCount")
                         .ValueGeneratedOnAdd()
@@ -295,6 +306,8 @@ namespace api.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("PostID");
+
+                    b.HasIndex("DeletedBy");
 
                     b.HasIndex("UserID");
 
@@ -623,11 +636,18 @@ namespace api.Migrations
 
             modelBuilder.Entity("api.Models.Post", b =>
                 {
+                    b.HasOne("api.Models.User", "DeletingUser")
+                        .WithMany()
+                        .HasForeignKey("DeletedBy")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("api.Models.User", "User")
                         .WithMany("Posts")
                         .HasForeignKey("UserID")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("DeletingUser");
 
                     b.Navigation("User");
                 });

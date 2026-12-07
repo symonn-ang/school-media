@@ -315,6 +315,16 @@ namespace api.Data
                 new Role { RoleID = 2, RoleName = "Student" },
                 new Role { RoleID = 3, RoleName = "Teacher" }
             );
+
+            modelBuilder.Entity<Post>()
+                .HasOne(p => p.DeletingUser)
+                .WithMany()
+                .HasForeignKey(p => p.DeletedBy)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            modelBuilder.Entity<Post>()
+                .Property(p => p.IsDeleted)
+                .HasDefaultValue(false);
         }
     }
 }

@@ -20,7 +20,6 @@ namespace api.Controllers
             _context = context;
         }
 
-        // POST: api/CommentLikes/LikeComment/1
         [HttpPost("LikeComment/{commentId:int}")]
         public async Task<IActionResult> LikeComment(
             [FromRoute] int commentId)
@@ -44,7 +43,8 @@ namespace api.Controllers
             var comment = await _context.Comments
                 .FirstOrDefaultAsync(c => c.CommentID == commentId &&
                     c.User.AccountStatus == "Approved" &&
-                    c.Post.User.AccountStatus == "Approved");
+                    c.Post.User.AccountStatus == "Approved" &&
+                    !c.Post.IsDeleted);
 
             if (comment == null)
             {
@@ -79,7 +79,6 @@ namespace api.Controllers
             });
         }
 
-        // DELETE: api/CommentLikes/UnlikeComment/1
         [HttpDelete("UnlikeComment/{commentId:int}")]
         public async Task<IActionResult> UnlikeComment(
             [FromRoute] int commentId)
@@ -93,7 +92,10 @@ namespace api.Controllers
             }
 
             var comment = await _context.Comments
-                .FirstOrDefaultAsync(c => c.CommentID == commentId);
+                .FirstOrDefaultAsync(c => c.CommentID == commentId &&
+                    !c.Post.IsDeleted &&
+                    c.User.AccountStatus == "Approved" &&
+                    c.Post.User.AccountStatus == "Approved");
 
             if (comment == null)
             {

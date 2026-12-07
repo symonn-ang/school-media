@@ -273,5 +273,223 @@ namespace api.Controllers
 
             return NoContent();
         }
+
+
+        [Authorize(Roles = "Admin")]
+        [HttpGet("GetPendingUsers")]
+        public async Task<ActionResult<List<UserResponseDto>>> GetPendingUsers()
+        {
+            var admin = await GetCurrentAdminAsync();
+
+            if (admin == null)
+            {
+                return Forbid();
+            }
+
+            var users = await _context.Users
+                .Where(u => u.AccountStatus == "Pending")
+                .OrderBy(u => u.CreatedAt)
+                .Select(u => new UserResponseDto
+                {
+                    UserID = u.UserID,
+                    Email = u.Email,
+                    FirstName = u.FirstName,
+                    LastName = u.LastName,
+                    Bio = u.Bio,
+                    ProfilePicture = u.ProfilePicture,
+                    PreferredProgramID = u.PreferredProgramID,
+                    RoleName = u.Role.RoleName,
+                    AccountStatus = u.AccountStatus
+                })
+                .ToListAsync();
+
+            return Ok(users);
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpPut("ApproveUser/{id:int}")]
+        public async Task<IActionResult> ApproveUser(
+            [FromRoute] int id)
+        {
+            var admin = await GetCurrentAdminAsync();
+
+            if (admin == null)
+            {
+                return Forbid();
+            }
+
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.UserID == id);
+
+            if (user == null)
+            {
+                return NotFound("User not found.");
+            }
+
+            if (user.AccountStatus != "Pending")
+            {
+                return BadRequest("Only pending accounts can be approved.");
+            }
+
+            user.AccountStatus = "Approved";
+
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserID = admin.UserID,
+                Action = "UserApproved",
+                Details = $"Admin {admin.UserID} approved user {user.UserID}."
+            });
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpPut("RejectUser/{id:int}")]
+        public async Task<IActionResult> RejectUser(
+            [FromRoute] int id)
+        {
+            var admin = await GetCurrentAdminAsync();
+
+            if (admin == null)
+            {
+                return Forbid();
+            }
+
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.UserID == id);
+
+            if (user == null)
+            {
+                return NotFound("User not found.");
+            }
+
+            if (user.AccountStatus != "Pending")
+            {
+                return BadRequest("Only pending accounts can be rejected.");
+            }
+
+            user.AccountStatus = "Rejected";
+
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserID = admin.UserID,
+                Action = "UserRejected",
+                Details = $"Admin {admin.UserID} rejected user {user.UserID}."
+            });
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpPut("SuspendUser/{id:int}")]
+        public async Task<IActionResult> SuspendUser(
+            [FromRoute] int id)
+        {
+            var admin = await GetCurrentAdminAsync();
+
+            if (admin == null)
+            {
+                return Forbid();
+            }
+
+            if (admin.UserID == id)
+            {
+                return BadRequest("You cannot suspend your own account.");
+            }
+
+            var user = await _context.Users
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(u => u.UserID == id);
+
+            if (user == null)
+            {
+                return NotFound("User not found.");
+            }
+
+            if (user.Role.RoleName == "Admin")
+            {
+                return BadRequest("Admin accounts cannot be suspended through this endpoint.");
+            }
+
+            if (user.AccountStatus != "Approved")
+            {
+                return BadRequest("Only approved accounts can be suspended.");
+            }
+
+            user.AccountStatus = "Suspended";
+
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserID = admin.UserID,
+                Action = "UserSuspended",
+                Details = $"Admin {admin.UserID} suspended user {user.UserID}."
+            });
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        [Authorize(Roles = "Admin")]
+        [HttpPut("ReactivateUser/{id:int}")]
+        public async Task<IActionResult> ReactivateUser(
+            [FromRoute] int id)
+        {
+            var admin = await GetCurrentAdminAsync();
+
+            if (admin == null)
+            {
+                return Forbid();
+            }
+
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.UserID == id);
+
+            if (user == null)
+            {
+                return NotFound("User not found.");
+            }
+
+            if (user.AccountStatus != "Suspended")
+            {
+                return BadRequest("Only suspended accounts can be reactivated.");
+            }
+
+            user.AccountStatus = "Approved";
+
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserID = admin.UserID,
+                Action = "UserReactivated",
+                Details = $"Admin {admin.UserID} reactivated user {user.UserID}."
+            });
+
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+        // verify the currently logged-in Admin against the database.
+        private async Task<User?> GetCurrentAdminAsync()
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int userId))
+            {
+                return null;
+            }
+
+            return await _context.Users
+                .Include(u => u.Role)
+                .FirstOrDefaultAsync(u =>
+                    u.UserID == userId &&
+                    u.AccountStatus == "Approved" &&
+                    u.Role.RoleName == "Admin");
+        }
+
     }
 }

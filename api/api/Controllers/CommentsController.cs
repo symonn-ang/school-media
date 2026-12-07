@@ -28,6 +28,7 @@ namespace api.Controllers
         {
             var postExists = await _context.Posts
                 .AnyAsync(p => p.PostID == postId &&
+                               !p.IsDeleted &&
                                p.User.AccountStatus == "Approved");
 
             if (!postExists)
@@ -84,6 +85,7 @@ namespace api.Controllers
 
             var post = await _context.Posts
                 .FirstOrDefaultAsync(p => p.PostID == postId &&
+                                          !p.IsDeleted &&
                                           p.User.AccountStatus == "Approved");
 
             if (post == null)
@@ -147,9 +149,10 @@ namespace api.Controllers
             }
 
             var comment = await _context.Comments
+                .Include(c => c.Post)
                 .FirstOrDefaultAsync(c => c.CommentID == id);
 
-            if (comment == null)
+            if (comment == null || comment.Post.IsDeleted)
             {
                 return NotFound("Comment not found.");
             }
