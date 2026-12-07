@@ -1,0 +1,66 @@
+
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+
+  --color-brand-red: #C0262E;
+  --color-brand-light-red: #F28B82;
+  --color-brand-deep-red: #6E0F1A;
+  --color-brand-dark-red: #2A0A0D;
+  --color-brand-blue: #245B9A;
+}
+
+:root {
+  color-scheme: light;
+
+  --background: #FFFFFF;
+  --surface: #FFFFFF;
+  --foreground: #171717;
+  --muted: #737373;
+  --border: #E5E5E5;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --background: #111114;
+  --surface: #111114;
+  --foreground: #F5F5F5;
+  --muted: #A1A1AA;
+  --border: #303036;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+.bg-brand-gradient {
+  background: linear-gradient(
+    135deg,
+    #FFFFFF 0%,
+    #F28B82 25%,
+    #C0262E 50%,
+    #6E0F1A 75%,
+    #2A0A0D 100%
+  );
+}
+
+
+/* doing cherry cola gradient for d app by @yahyavision https://x.com/yahyavision/status/2127408073782284443?a=UsgQnFGGAUnT_qYV6Fk&s=20
+bg-background	Main page background
+bg-surface	    Cards and panels
+text-foreground	Main text
+text-muted	    Secondary text
+border-border	Theme-aware borders
+bg-brand-red	HCDC red
+bg-brand-blue	Blue accent */
