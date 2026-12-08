@@ -113,6 +113,20 @@ const postService = {
         await api.delete(`/Comments/DeleteComment/${commentId}`);
     },
 
+    reportPost: async (
+        postId: number,
+        reason: string
+    ): Promise<void> => {
+        await api.post(`/Reports/ReportPost/${postId}`, { reason });
+    },
+
+    reportComment: async (
+        commentId: number,
+        reason: string
+    ): Promise<void> => {
+        await api.post(`/Reports/ReportComment/${commentId}`, { reason });
+    },
+
     deletePost: async (id: number): Promise<void> => {
         await api.delete(`/Posts/DeletePost/${id}`);
     }

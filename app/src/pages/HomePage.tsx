@@ -15,7 +15,7 @@ export default function HomePage() {
     const [selectedImage, setSelectedImage] = useState<File | null>(null);
     const [error, setError] = useState("");
 
-    const { posts, addPost, editPost, toggleLike, removePost } = usePosts();
+    const { posts, addPost, editPost, toggleLike, removePost, reportPost } = usePosts();
     const [editingPost, setEditingPost] = useState<PostData | null>(null);
 
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -106,8 +106,14 @@ export default function HomePage() {
         removePost(postId);
     };
 
-    const handleReport = (postId: number, reason: string) => {
-        console.log("Reported post:", postId, "Reason:", reason);
+    const handleReport = async (postId: number, reason: string) => {
+        try {
+            await reportPost(postId, reason);
+            alert("Post reported successfully.");
+        } catch (error) {
+            console.error("Failed to report post:", error);
+            alert("Unable to report this post. Please try again.");
+        }
     };
 
     const navigate = useNavigate();

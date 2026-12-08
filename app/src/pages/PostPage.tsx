@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { Heart, MoreHorizontal } from "lucide-react";
+import { Heart, MoreHorizontal, X } from "lucide-react";
 
 import { usePosts } from "../context/PostsContext";
 import { useAuth } from "../context/AuthContext";
 import Avatar from "../components/ui/Avatar";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
-import Post from "../features/posts/Post";
+import Post, { type PostData } from "../features/posts/Post";
+import EditPostModal from "../features/posts/EditPostModal";
 
 export default function PostPage() {
     const { postId } = useParams();
@@ -23,6 +24,8 @@ export default function PostPage() {
         toggleCommentLike,
         removePost,
         editComment,
+        editPost,
+        reportComment
     } = usePosts();
 
     const { user } = useAuth();
@@ -35,6 +38,13 @@ export default function PostPage() {
     const [editingCommentId, setEditingCommentId] = useState<number | null>(null);
     const [editContent, setEditContent] = useState("");
     const [editError, setEditError] = useState<string | null>(null);
+    const [editingPost, setEditingPost] = useState<PostData | null>(null);
+
+    const [reportingCommentId, setReportingCommentId] = useState<number | null>(null);
+    const [reportReason, setReportReason] = useState("");
+    const [reportDetails, setReportDetails] = useState("");
+    const [reportError, setReportError] = useState("");
+    const [isSubmittingReport, setIsSubmittingReport] = useState(false);
 
     const post = posts.find((item) => item.id === Number(postId));
 
@@ -108,9 +118,14 @@ export default function PostPage() {
         }
     };
 
-    const handleDelete = (id: number) => {
-        removePost(id);
-        navigate("/");
+    const handleDelete = async (id: number) => {
+        try {
+            await removePost(id);
+            navigate("/");
+        } catch (error) {
+            console.error("Failed to delete post:", error);
+            alert("Unable to delete this post. Please try again.");
+        }
     };
 
     const handleReport = (id: number, reason: string) => {
@@ -179,6 +194,46 @@ export default function PostPage() {
         );
     }
 
+    const handleSaveEdit = async (
+        content: string,
+        image: File | null,
+        removeImage: boolean
+    ) => {
+        if (!editingPost) return;
+
+        await editPost(editingPost.id, content, image, removeImage);
+    };
+
+    const handleReportComment = async () => {
+        if (!reportingCommentId) return;
+
+        const reason = reportReason === "Other"
+            ? reportDetails.trim()
+            : reportReason;
+
+        if (!reason) {
+            setReportError("Please select a reason or provide details.");
+            return;
+        }
+
+        try {
+            setReportError("");
+            setIsSubmittingReport(true);
+
+            await reportComment(reportingCommentId, reason);
+
+            setReportingCommentId(null);
+            setReportReason("");
+            setReportDetails("");
+            alert("Comment reported successfully.");
+        } catch (error) {
+            console.error("Failed to report comment:", error);
+            setReportError("Unable to report this comment. You may have already reported it.");
+        } finally {
+            setIsSubmittingReport(false);
+        }
+    };
+
     return (
         <div className="space-y-0">
             {/* Original post */}
@@ -190,7 +245,7 @@ export default function PostPage() {
                     onComment={() => { }}
                     onDelete={handleDelete}
                     onReport={handleReport}
-                    onEdit={() => { }}
+                    onEdit={(selectedPost) => setEditingPost(selectedPost)}
                     showCommentButton={false}
                     isClickable={false}
                 />
@@ -290,49 +345,65 @@ export default function PostPage() {
                                                 </span>
                                             </div>
 
-                                            {comment.isOwn && (
-                                                <div className="relative">
-                                                    <button
-                                                        type="button"
-                                                        aria-label="Comment options"
-                                                        aria-expanded={openCommentMenuId === comment.id}
-                                                        onClick={() => setOpenCommentMenuId(
-                                                            current => current === comment.id ? null : comment.id
-                                                        )}
-                                                        className="p-2 rounded-full text-muted hover:bg-neutral-100 hover:text-foreground dark:hover:bg-neutral-800 transition-colors cursor-pointer"
-                                                    >
-                                                        <MoreHorizontal size={20} />
-                                                    </button>
-
-                                                    {openCommentMenuId === comment.id && (
-                                                        <div className="absolute right-0 bottom-full z-20 w-40 rounded-xl border border-border bg-surface shadow-lg">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => {
-                                                                    setEditingCommentId(comment.id);
-                                                                    setEditContent(comment.content);
-                                                                    setEditError(null);
-                                                                    setOpenCommentMenuId(null);
-                                                                }}
-                                                                className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-neutral-100 rounded-t-xl dark:hover:bg-neutral-800 cursor-pointer transition-colors"
-                                                            >
-                                                                Edit comment
-                                                            </button>
-
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => {
-                                                                    setOpenCommentMenuId(null);
-                                                                    handleDeleteComment(comment.id);
-                                                                }}
-                                                                className="w-full px-4 py-2 text-left text-sm text-foreground rounded-b-xl hover:bg-brand-red/10 hover:text-brand-red cursor-pointer transition-colors"
-                                                            >
-                                                                Delete comment
-                                                            </button>
-                                                        </div>
+                                            <div className="relative">
+                                                <button
+                                                    type="button"
+                                                    aria-label="Comment options"
+                                                    aria-expanded={openCommentMenuId === comment.id}
+                                                    onClick={() => setOpenCommentMenuId(
+                                                        current => current === comment.id ? null : comment.id
                                                     )}
-                                                </div>
-                                            )}
+                                                    className="p-2 rounded-full text-muted hover:bg-neutral-100 hover:text-foreground dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                                                >
+                                                    <MoreHorizontal size={20} />
+                                                </button>
+
+                                                {openCommentMenuId === comment.id && (
+                                                    <div className="absolute right-0 bottom-full z-20 w-40 rounded-xl border border-border bg-surface shadow-lg">
+                                                        {comment.isOwn ? (
+                                                            <>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        setEditingCommentId(comment.id);
+                                                                        setEditContent(comment.content);
+                                                                        setEditError(null);
+                                                                        setOpenCommentMenuId(null);
+                                                                    }}
+                                                                    className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-neutral-100 rounded-t-xl dark:hover:bg-neutral-800 cursor-pointer transition-colors"
+                                                                >
+                                                                    Edit comment
+                                                                </button>
+
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        setOpenCommentMenuId(null);
+                                                                        handleDeleteComment(comment.id);
+                                                                    }}
+                                                                    className="w-full px-4 py-2 text-left text-sm text-foreground rounded-b-xl hover:bg-brand-red/10 hover:text-brand-red cursor-pointer transition-colors"
+                                                                >
+                                                                    Delete comment
+                                                                </button>
+                                                            </>
+                                                        ) : (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    setOpenCommentMenuId(null);
+                                                                    setReportingCommentId(comment.id);
+                                                                    setReportReason("");
+                                                                    setReportDetails("");
+                                                                    setReportError("");
+                                                                }}
+                                                                className="w-full px-4 py-2 text-left text-sm text-brand-red hover:bg-brand-red/10 rounded-xl cursor-pointer transition-colors"
+                                                            >
+                                                                Report comment
+                                                            </button>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
 
                                         {editingCommentId === comment.id ? (
@@ -359,8 +430,8 @@ export default function PostPage() {
                                                         onClick={() => toggleCommentLike(comment.id, post.id)}
                                                         aria-label={comment.isLiked ? "Unlike comment" : "Like comment"}
                                                         className={`flex items-center gap-1.5 text-sm transition-colors cursor-pointer ${comment.isLiked
-                                                                ? "text-brand-red"
-                                                                : "text-muted hover:text-brand-red"
+                                                            ? "text-brand-red"
+                                                            : "text-muted hover:text-brand-red"
                                                             }`}
                                                     >
                                                         <Heart
@@ -408,8 +479,8 @@ export default function PostPage() {
                                                         onClick={() => toggleCommentLike(comment.id, post.id)}
                                                         aria-label={comment.isLiked ? "Unlike comment" : "Like comment"}
                                                         className={`flex items-center gap-1.5 text-sm transition-colors cursor-pointer ${comment.isLiked
-                                                                ? "text-brand-red"
-                                                                : "text-muted hover:text-brand-red"
+                                                            ? "text-brand-red"
+                                                            : "text-muted hover:text-brand-red"
                                                             }`}
                                                     >
                                                         <Heart
@@ -428,6 +499,123 @@ export default function PostPage() {
                         </Card>
 
                     ))}
+                </div>
+            )}
+            {editingPost && (
+                <EditPostModal
+                    post={editingPost}
+                    onClose={() => setEditingPost(null)}
+                    onSubmit={handleSaveEdit}
+                />
+            )}
+
+            {reportingCommentId !== null && (
+                <div
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+                    onClick={() => {
+                        if (!isSubmittingReport) {
+                            setReportingCommentId(null);
+                        }
+                    }}
+                >
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="report-comment-title"
+                        className="w-full max-w-md rounded-2xl border border-border bg-surface shadow-xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between border-b border-border p-4">
+                            <h2 id="report-comment-title" className="text-lg font-bold text-foreground">
+                                Report comment
+                            </h2>
+
+                            <button
+                                type="button"
+                                aria-label="Close report dialog"
+                                disabled={isSubmittingReport}
+                                onClick={() => setReportingCommentId(null)}
+                                className="rounded-full p-2 text-muted hover:bg-background hover:text-foreground cursor-pointer disabled:opacity-50"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <div className="space-y-4 p-4">
+                            <p className="text-sm text-muted">
+                                Why are you reporting this comment?
+                            </p>
+
+                            <div className="space-y-2">
+                                {[
+                                    "Spam",
+                                    "Harassment or bullying",
+                                    "Inappropriate content",
+                                    "False or misleading information",
+                                    "Other",
+                                ].map((reason) => (
+                                    <label
+                                        key={reason}
+                                        className="flex items-center gap-3 text-sm text-foreground cursor-pointer"
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="commentReportReason"
+                                            value={reason}
+                                            checked={reportReason === reason}
+                                            onChange={() => {
+                                                setReportReason(reason);
+                                                setReportError("");
+                                            }}
+                                            className="accent-brand-red"
+                                        />
+                                        {reason}
+                                    </label>
+                                ))}
+                            </div>
+
+                            {reportReason === "Other" && (
+                                <textarea
+                                    value={reportDetails}
+                                    onChange={(e) => {
+                                        setReportDetails(e.target.value);
+                                        setReportError("");
+                                    }}
+                                    maxLength={500}
+                                    rows={3}
+                                    placeholder="Please provide more details..."
+                                    className="w-full resize-none rounded-xl border border-border bg-background p-3 text-sm text-foreground placeholder:text-muted outline-none focus:border-brand-red"
+                                />
+                            )}
+
+                            {reportError && (
+                                <p className="text-sm text-red-500">{reportError}</p>
+                            )}
+
+                            <div className="flex justify-end gap-2 border-t border-border pt-3">
+                                <button
+                                    type="button"
+                                    disabled={isSubmittingReport}
+                                    onClick={() => setReportingCommentId(null)}
+                                    className="rounded-full px-4 py-2 text-sm font-medium text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer disabled:opacity-50"
+                                >
+                                    Cancel
+                                </button>
+
+                                <Button
+                                    size="md"
+                                    disabled={
+                                        isSubmittingReport ||
+                                        !reportReason ||
+                                        (reportReason === "Other" && !reportDetails.trim())
+                                    }
+                                    onClick={handleReportComment}
+                                >
+                                    {isSubmittingReport ? "Submitting..." : "Submit report"}
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             )}
         </div>

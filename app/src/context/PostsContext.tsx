@@ -34,6 +34,7 @@ type PostsContextType = {
     toggleLike: (postId: number) => Promise<void>;
     toggleCommentLike: (commentId: number, postId: number) => Promise<void>;
     removePost: (postId: number) => Promise<void>;
+    reportPost: (postId: number, reason: string) => Promise<void>;
     loadComments: (postId: number) => Promise<void>;
     addComment: (postId: number, content: string) => Promise<void>;
     removeComment: (commentId: number, postId: number) => Promise<void>;
@@ -42,6 +43,7 @@ type PostsContextType = {
         postId: number,
         content: string
     ) => Promise<void>;
+    reportComment: (commentId: number, reason: string) => Promise<void>;
 };
 
 const PostsContext = createContext<PostsContextType | undefined>(undefined);
@@ -330,6 +332,15 @@ export function PostsProvider({ children }: { children: ReactNode }) {
         });
     };
 
+    // Report a post through the API
+    const reportPost = async (postId: number, reason: string) => {
+        await postService.reportPost(postId, reason);
+    };
+
+    const reportComment = async (commentId: number, reason: string) => {
+        await postService.reportComment(commentId, reason);
+    };
+
 
     // Load comments for a specific post
     const loadComments = useCallback(async (postId: number) => {
@@ -424,10 +435,12 @@ export function PostsProvider({ children }: { children: ReactNode }) {
                 toggleLike,
                 toggleCommentLike,
                 removePost,
+                reportPost,
                 loadComments,
                 addComment,
                 removeComment,
                 editComment,
+                reportComment,
             }}
         >
             {children}
