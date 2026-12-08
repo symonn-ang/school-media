@@ -13,9 +13,34 @@ namespace api.Services.Storage
             _blobServiceClient = blobServiceClient;
         }
 
-        public async Task<string> UploadImageAsync(
+        // Existing post-image upload
+        public Task<string> UploadImageAsync(
             Stream fileStream,
             string contentType)
+        {
+            return UploadToContainerAsync(
+                fileStream,
+                contentType,
+                "post-images"
+            );
+        }
+
+        // New profile-picture upload
+        public Task<string> UploadProfilePictureAsync(
+            Stream fileStream,
+            string contentType)
+        {
+            return UploadToContainerAsync(
+                fileStream,
+                contentType,
+                "profile-pictures"
+            );
+        }
+
+        private async Task<string> UploadToContainerAsync(
+            Stream fileStream,
+            string contentType,
+            string containerName)
         {
             var extension = contentType.ToLowerInvariant() switch
             {
@@ -27,7 +52,7 @@ namespace api.Services.Storage
             };
 
             var containerClient =
-                _blobServiceClient.GetBlobContainerClient("post-images");
+                _blobServiceClient.GetBlobContainerClient(containerName);
 
             var uniqueFileName = $"{Guid.NewGuid()}{extension}";
             var blobClient = containerClient.GetBlobClient(uniqueFileName);
@@ -45,7 +70,21 @@ namespace api.Services.Storage
             return blobClient.Uri.ToString();
         }
 
-        public async Task DeleteImageAsync(string imageUrl)
+        // Existing post-image deletion
+        public Task DeleteImageAsync(string imageUrl)
+        {
+            return DeleteFromContainerAsync(imageUrl, "post-images");
+        }
+
+        // New profile-picture deletion
+        public Task DeleteProfilePictureAsync(string imageUrl)
+        {
+            return DeleteFromContainerAsync(imageUrl, "profile-pictures");
+        }
+
+        private async Task DeleteFromContainerAsync(
+            string imageUrl,
+            string containerName)
         {
             if (string.IsNullOrWhiteSpace(imageUrl))
                 return;
@@ -54,13 +93,12 @@ namespace api.Services.Storage
                 return;
 
             var containerClient =
-                _blobServiceClient.GetBlobContainerClient("post-images");
+                _blobServiceClient.GetBlobContainerClient(containerName);
 
             var containerUri = containerClient.Uri;
-
             var expectedPath = containerUri.AbsolutePath.TrimEnd('/') + "/";
 
-            // Only allow deletion from own post-images container.
+            // Only allow deletion from the specified container.
             if (uri.Host != containerUri.Host ||
                 !uri.AbsolutePath.StartsWith(
                     expectedPath,
@@ -70,7 +108,7 @@ namespace api.Services.Storage
             }
 
             var blobName = Uri.UnescapeDataString(
-                Path.GetFileName(uri.AbsolutePath));
+                uri.AbsolutePath[expectedPath.Length..]);
 
             if (string.IsNullOrWhiteSpace(blobName))
                 return;

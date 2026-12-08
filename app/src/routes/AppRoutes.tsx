@@ -8,6 +8,7 @@ import LoginPage from "../pages/LoginPage";
 import HomePage from "../pages/HomePage";
 import PostPage from "../pages/PostPage";
 import PlaceholderPage from "../pages/PlaceholderPage";
+import ProfilePage from "../pages/ProfilePage";
 
 export default function AppRoutes() {
     return (
@@ -25,7 +26,7 @@ export default function AppRoutes() {
                     <Route path="/for-you" element={<PlaceholderPage title="For You" />} />
                     <Route path="/notifications" element={<PlaceholderPage title="Notifications" />} />
                     <Route path="/events" element={<PlaceholderPage title="School Events" />} />
-                    <Route path="/profile" element={<PlaceholderPage title="My Profile" />} />
+                    <Route path="/profile" element={<ProfilePage />} />
 
                     <Route element={<AdminRoute />}>
                         <Route path="/admin" element={<PlaceholderPage title="Admin Dashboard" />} />

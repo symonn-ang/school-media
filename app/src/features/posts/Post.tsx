@@ -76,11 +76,13 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
         >
             {/* Author information */}
             <div className="flex items-start gap-3">
-                <Avatar
-                    name={post.authorName}
-                    src={post.avatarUrl}
-                    size="lg"
-                />
+                <div className="mt-1">
+                    <Avatar
+                        name={post.authorName}
+                        src={post.avatarUrl}
+                        size="lg"
+                    />
+                </div>
 
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">

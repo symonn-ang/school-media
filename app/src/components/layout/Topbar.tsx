@@ -1,4 +1,3 @@
-
 import { ArrowLeft } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -15,6 +14,7 @@ export default function Topbar() {
     const navigate = useNavigate();
 
     const isPostPage = location.pathname.startsWith("/posts/");
+
     const title = isPostPage
         ? "Post"
         : pageTitles[location.pathname] ?? "HCDC Social";
@@ -25,8 +25,8 @@ export default function Topbar() {
                 {isPostPage && (
                     <button
                         type="button"
-                        onClick={() => navigate("/")}
-                        aria-label="Back to Home"
+                        onClick={() => navigate(-1)}
+                        aria-label="Go back"
                         className="p-2 -ml-2 rounded-full text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
                     >
                         <ArrowLeft size={20} />

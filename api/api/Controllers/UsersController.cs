@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
+using api.Services.Storage;
 
 namespace api.Controllers
 {
@@ -20,17 +21,23 @@ namespace api.Controllers
         private readonly IPasswordHasher<User> _passwordHasher;
         private readonly ITokenService _tokenService;
         private readonly IConfiguration _configuration;
+        private readonly BlobStorageService _blobStorageService;
+        private readonly ILogger<UsersController> _logger;
 
         public UsersController(
             SocContext context,
             IPasswordHasher<User> passwordHasher,
             ITokenService tokenService,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            BlobStorageService blobStorageService,
+            ILogger<UsersController> logger)
         {
             _context = context;
             _passwordHasher = passwordHasher;
             _tokenService = tokenService;
             _configuration = configuration;
+            _blobStorageService = blobStorageService;
+            _logger = logger;
         }
 
         [Authorize]
@@ -273,6 +280,98 @@ namespace api.Controllers
 
             return NoContent();
         }
+
+
+        [Authorize]
+        [HttpPost("Me/ProfilePicture")]
+        [Consumes("multipart/form-data")]
+        public async Task<IActionResult> UploadProfilePicture(
+            IFormFile file)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int userId))
+                return Unauthorized();
+
+            if (file == null || file.Length == 0)
+                return BadRequest("Please select an image.");
+
+            if (file.Length > 5 * 1024 * 1024)
+                return BadRequest("Image must not exceed 5 MB.");
+
+            var allowedTypes = new[]
+            {
+                "image/jpeg",
+                "image/png",
+                "image/webp",
+                "image/gif"
+            };
+
+            if (!allowedTypes.Contains(
+                file.ContentType,
+                StringComparer.OrdinalIgnoreCase))
+            {
+                return BadRequest("Unsupported image type.");
+            }
+
+            var user = await _context.Users
+                .FirstOrDefaultAsync(u => u.UserID == userId);
+
+            if (user == null)
+                return NotFound("User not found.");
+
+            var oldProfilePicture = user.ProfilePicture;
+
+            string newProfilePicture;
+
+            await using (var stream = file.OpenReadStream())
+            {
+                newProfilePicture =
+                    await _blobStorageService.UploadProfilePictureAsync(
+                        stream,
+                        file.ContentType
+                    );
+            }
+
+            user.ProfilePicture = newProfilePicture;
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch
+            {
+                await _blobStorageService.DeleteProfilePictureAsync(
+                    newProfilePicture
+                );
+
+                throw;
+            }
+
+            if (!string.IsNullOrWhiteSpace(oldProfilePicture))
+            {
+                try
+                {
+                    await _blobStorageService.DeleteProfilePictureAsync(
+                        oldProfilePicture
+                    );
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(
+                        ex,
+                        "Could not delete the previous profile picture for user {UserID}.",
+                        userId
+                    );
+                }
+            }
+
+            return Ok(new
+            {
+                profilePicture = newProfilePicture
+            });
+        }
+
 
 
         [Authorize(Roles = "Admin")]

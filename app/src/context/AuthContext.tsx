@@ -21,6 +21,7 @@ type AuthContextType = {
     login: (credentials: LoginRequest) => Promise<void>;
     register: (userData: RegisterRequest) => Promise<User>;
     logout: () => void;
+    updateUser: (updatedFields: Partial<User>) => void;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -85,6 +86,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return await authService.register(userData);
     };
 
+    const updateUser = (updatedFields: Partial<User>) => {
+        setUser((currentUser) =>
+            currentUser ? { ...currentUser, ...updatedFields } : null
+        );
+    };
+
     const logout = () => {
         sessionStorage.removeItem("authToken");
         sessionStorage.removeItem("tokenExpiresAt");
@@ -100,6 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 login,
                 register,
                 logout,
+                updateUser,
             }}
         >
             {children}
