@@ -12,6 +12,8 @@ import {
   SquarePen,
 } from "lucide-react";
 
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import hcdcLogo from "../../assets/Hcdc_logo2.png";
 import { useTheme } from "../../context/ThemeContext";
 import Button from "../../components/ui/Button";
@@ -30,10 +32,19 @@ export default function Sidebar() {
   const { theme, toggleTheme } = useTheme();
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const { addPost } = usePosts();
-  
+  const { user } = useAuth();
+
   const handleCreatePost = (content: string) => {
     console.log("New post:", content);
     addPost(content)
+  };
+
+  const navigate = useNavigate();
+  const { logout } = useAuth();
+
+  const handleLogout = () => {
+    logout();
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -83,6 +94,33 @@ export default function Sidebar() {
 
         {/* Bottom actions */}
         <div className="border-t border-border pt-4 space-y-2">
+          {user && (
+            <div className="flex items-center gap-3 px-3 py-3 border-b border-border mb-2">
+              <div className="w-11 h-11 mb-3 rounded-full overflow-hidden bg-background border border-border flex items-center justify-center shrink-0">
+                {user.profilePicture ? (
+                  <img
+                    src={user.profilePicture}
+                    alt={`${user.firstName}'s profile`}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-sm font-semibold text-muted">
+                    {user.firstName.charAt(0).toUpperCase()}
+                    {user.lastName.charAt(0).toUpperCase()}
+                  </span>
+                )}
+              </div>
+
+              <div className="min-w-0 mb-3">
+                <p className="font-semibold text-sm text-foreground truncate">
+                  {user.firstName} {user.lastName}
+                </p>
+                <p className="text-xs text-muted mt-1">
+                  {user.roleName}
+                </p>
+              </div>
+            </div>
+          )}
           <button
             onClick={toggleTheme}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-muted hover:bg-background hover:text-foreground transition-colors cursor-pointer"
@@ -92,9 +130,8 @@ export default function Sidebar() {
           </button>
 
           <button
-            disabled
-            title="Logout will be connected when authentication is implemented"
-            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-muted opacity-50 cursor-not-allowed"
+            onClick={handleLogout}
+            className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-muted hover:bg-background hover:text-foreground transition-colors cursor-pointer"
           >
             <LogOut size={21} />
             <span>Log out</span>

@@ -1,0 +1,39 @@
+import { Routes, Route } from "react-router-dom";
+import RegisterPage from "../pages/RegisterPage";
+import AppLayout from "../components/layout/AppLayout";
+import ProtectedRoute from "./ProtectedRoute";
+import GuestRoute from "./GuestRoute";
+import AdminRoute from "./AdminRoute";
+import LoginPage from "../pages/LoginPage";
+import HomePage from "../pages/HomePage";
+import PostPage from "../pages/PostPage";
+import PlaceholderPage from "../pages/PlaceholderPage";
+
+export default function AppRoutes() {
+    return (
+        <Routes>
+            <Route element={<GuestRoute />}>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute />}>
+                <Route element={<AppLayout />}>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/posts/:postId" element={<PostPage />} />
+                    <Route path="/explore" element={<PlaceholderPage title="Explore" />} />
+                    <Route path="/for-you" element={<PlaceholderPage title="For You" />} />
+                    <Route path="/notifications" element={<PlaceholderPage title="Notifications" />} />
+                    <Route path="/events" element={<PlaceholderPage title="School Events" />} />
+                    <Route path="/profile" element={<PlaceholderPage title="My Profile" />} />
+
+                    <Route element={<AdminRoute />}>
+                        <Route path="/admin" element={<PlaceholderPage title="Admin Dashboard" />} />
+                    </Route>
+                </Route>
+            </Route>
+
+            <Route path="*" element={<PlaceholderPage title="Page Not Found" />} />
+        </Routes>
+    );
+}
