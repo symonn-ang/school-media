@@ -1,8 +1,8 @@
 ﻿using api.Data;
 using api.DTOs.Posts;
 using api.Models;
+using api.Services.Storage;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -15,31 +15,60 @@ namespace api.Controllers
     public class PostsController : ControllerBase
     {
         private readonly SocContext _context;
+        private readonly BlobStorageService _blobStorage;
 
-        public PostsController(SocContext context)
-        {   
+        private const long MaxImageSize = 5 * 1024 * 1024;
+
+        private static readonly string[] AllowedImageTypes =
+        {
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif"
+        };
+
+        public PostsController(
+            SocContext context,
+            BlobStorageService blobStorage)
+        {
             _context = context;
+            _blobStorage = blobStorage;
+        }
+
+        private bool IsValidImage(IFormFile? image)
+        {
+            return image != null &&
+                   image.Length > 0 &&
+                   image.Length <= MaxImageSize &&
+                   AllowedImageTypes.Contains(
+                       image.ContentType.ToLowerInvariant());
+        }
+
+        private async Task<string> UploadImageAsync(IFormFile image)
+        {
+            using var stream = image.OpenReadStream();
+
+            return await _blobStorage.UploadImageAsync(
+                stream,
+                image.ContentType.ToLowerInvariant());
         }
 
         // GET: api/Posts/GetAllPosts
         [HttpGet("GetAllPosts")]
         public async Task<ActionResult<List<PostResponseDto>>> GetAllPosts()
         {
-            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userIdClaim = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(userIdClaim, out int userId))
-            {
                 return Unauthorized();
-            }
 
             var userIsApproved = await _context.Users
                 .AnyAsync(u => u.UserID == userId &&
                                u.AccountStatus == "Approved");
 
             if (!userIsApproved)
-            {
                 return Forbid();
-            }
 
             var posts = await _context.Posts
                 .Where(p => !p.IsDeleted &&
@@ -52,7 +81,7 @@ namespace api.Controllers
 
                     FirstName = p.User.FirstName,
                     LastName = p.User.LastName,
-
+                    Email = p.User.Email,
                     ProfilePicture = p.User.ProfilePicture,
 
                     Content = p.Content,
@@ -60,9 +89,10 @@ namespace api.Controllers
 
                     LikeCount = p.LikeCount,
                     CommentCount = p.CommentCount,
+
                     IsLiked = _context.Likes.Any(l =>
-                    l.PostID == p.PostID &&
-                    l.UserID == userId),
+                        l.PostID == p.PostID &&
+                        l.UserID == userId),
 
                     CreatedAt = p.CreatedAt,
                     UpdatedAt = p.UpdatedAt
@@ -77,21 +107,18 @@ namespace api.Controllers
         public async Task<ActionResult<PostResponseDto>> GetPost(
             [FromRoute] int id)
         {
-            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            var userIdClaim = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(userIdClaim, out int userId))
-            {
                 return Unauthorized();
-            }
 
             var userIsApproved = await _context.Users
                 .AnyAsync(u => u.UserID == userId &&
                                u.AccountStatus == "Approved");
 
             if (!userIsApproved)
-            {
                 return Forbid();
-            }
 
             var post = await _context.Posts
                 .Where(p => p.PostID == id &&
@@ -104,7 +131,7 @@ namespace api.Controllers
 
                     FirstName = p.User.FirstName,
                     LastName = p.User.LastName,
-                    Email = p.User.Email,   
+                    Email = p.User.Email,
                     ProfilePicture = p.User.ProfilePicture,
 
                     Content = p.Content,
@@ -112,6 +139,7 @@ namespace api.Controllers
 
                     LikeCount = p.LikeCount,
                     CommentCount = p.CommentCount,
+
                     IsLiked = _context.Likes.Any(l =>
                         l.PostID == p.PostID &&
                         l.UserID == userId),
@@ -122,142 +150,196 @@ namespace api.Controllers
                 .FirstOrDefaultAsync();
 
             if (post == null)
-            {
                 return NotFound("Post not found.");
-            }
 
             return Ok(post);
         }
 
         // POST: api/Posts/AddPost
         [HttpPost("AddPost")]
+        [Consumes("multipart/form-data")]
         public async Task<ActionResult<PostResponseDto>> AddPost(
-            [FromBody] CreatePostDto createDto)
+            [FromForm] CreatePostDto createDto)
         {
-            // Validate post content
             if (string.IsNullOrWhiteSpace(createDto.Content) &&
-                string.IsNullOrWhiteSpace(createDto.ImageURL))
+                createDto.Image == null)
             {
                 return BadRequest(
                     "A post must contain text, an image, or both.");
+            }
+
+            if (createDto.Image != null &&
+                !IsValidImage(createDto.Image))
+            {
+                return BadRequest(
+                    "Invalid image. Allowed formats: JPEG, PNG, WebP, GIF. Maximum size: 5 MB.");
             }
 
             var userIdClaim = User.FindFirstValue(
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(userIdClaim, out int userId))
-            {
                 return Unauthorized();
-            }
 
             var user = await _context.Users
                 .Include(u => u.Role)
                 .FirstOrDefaultAsync(u => u.UserID == userId);
 
             if (user == null || user.AccountStatus != "Approved")
-            {
                 return Forbid();
+
+            string? imageUrl = null;
+
+            try
+            {
+                if (createDto.Image != null)
+                {
+                    imageUrl = await UploadImageAsync(createDto.Image);
+                }
+
+                var post = new Post
+                {
+                    UserID = userId,
+
+                    Content = string.IsNullOrWhiteSpace(createDto.Content)
+                        ? null
+                        : createDto.Content.Trim(),
+
+                    ImageURL = imageUrl
+                };
+
+                _context.Posts.Add(post);
+
+                await _context.SaveChangesAsync();
+
+                var response = new PostResponseDto
+                {
+                    PostID = post.PostID,
+                    UserID = user.UserID,
+
+                    FirstName = user.FirstName,
+                    LastName = user.LastName,
+                    Email = user.Email,
+                    ProfilePicture = user.ProfilePicture,
+
+                    Content = post.Content,
+                    ImageURL = post.ImageURL,
+
+                    LikeCount = post.LikeCount,
+                    CommentCount = post.CommentCount,
+                    IsLiked = false,
+
+                    CreatedAt = post.CreatedAt,
+                    UpdatedAt = post.UpdatedAt
+                };
+
+                return CreatedAtAction(
+                    nameof(GetPost),
+                    new { id = post.PostID },
+                    response);
             }
-
-            var post = new Post
+            catch
             {
-                UserID = userId,
-                Content = string.IsNullOrWhiteSpace(createDto.Content)
-                    ? null
-                    : createDto.Content.Trim(),
-                ImageURL = string.IsNullOrWhiteSpace(createDto.ImageURL)
-                    ? null
-                    : createDto.ImageURL.Trim()
-            };
+                if (imageUrl != null)
+                    await _blobStorage.DeleteImageAsync(imageUrl);
 
-            _context.Posts.Add(post);
-
-            await _context.SaveChangesAsync();
-
-            var response = new PostResponseDto
-            {
-                PostID = post.PostID,
-                UserID = user.UserID,
-
-                FirstName = user.FirstName,
-                LastName = user.LastName,
-                Email = user.Email,
-                ProfilePicture = user.ProfilePicture,
-
-                Content = post.Content,
-                ImageURL = post.ImageURL,
-
-                LikeCount = post.LikeCount,
-                CommentCount = post.CommentCount,
-                IsLiked = false,
-
-                CreatedAt = post.CreatedAt,
-                UpdatedAt = post.UpdatedAt
-            };
-
-            return CreatedAtAction(
-                nameof(GetPost),
-                new { id = post.PostID },
-                response
-            );
+                throw;
+            }
         }
 
+        // PUT: api/Posts/EditPost/1
         [HttpPut("EditPost/{id:int}")]
+        [Consumes("multipart/form-data")]
         public async Task<IActionResult> EditPost(
             [FromRoute] int id,
-            [FromBody] UpdatePostDto updateDto)
+            [FromForm] UpdatePostDto updateDto)
         {
             var userIdClaim = User.FindFirstValue(
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(userIdClaim, out int userId))
-            {
                 return Unauthorized();
-            }
 
             var userIsApproved = await _context.Users
                 .AnyAsync(u => u.UserID == userId &&
                                u.AccountStatus == "Approved");
 
             if (!userIsApproved)
-            {
                 return Forbid();
-            }
 
             var post = await _context.Posts
-                .FirstOrDefaultAsync(p => p.PostID == id && !p.IsDeleted);
+                .FirstOrDefaultAsync(p =>
+                    p.PostID == id && !p.IsDeleted);
 
             if (post == null)
-            {
                 return NotFound("Post not found.");
-            }
 
-            // Ensure the logged-in user owns the post
             if (post.UserID != userId)
-            {
                 return Forbid();
+
+            if (updateDto.Image != null && updateDto.RemoveImage)
+            {
+                return BadRequest(
+                    "You cannot upload and remove an image at the same time.");
             }
 
-            if (string.IsNullOrWhiteSpace(updateDto.Content) &&
-                string.IsNullOrWhiteSpace(updateDto.ImageURL))
+            if (updateDto.Image != null &&
+                !IsValidImage(updateDto.Image))
+            {
+                return BadRequest(
+                    "Invalid image. Allowed formats: JPEG, PNG, WebP, GIF. Maximum size: 5 MB.");
+            }
+
+            var newContent = string.IsNullOrWhiteSpace(updateDto.Content)
+                ? null
+                : updateDto.Content.Trim();
+
+            if (newContent == null &&
+                updateDto.Image == null &&
+                (updateDto.RemoveImage || post.ImageURL == null))
             {
                 return BadRequest(
                     "A post must contain text, an image, or both.");
             }
 
-            post.Content = string.IsNullOrWhiteSpace(updateDto.Content)
-                ? null
-                : updateDto.Content.Trim();
+            var oldImageUrl = post.ImageURL;
+            string? newImageUrl = null;
 
-            post.ImageURL = string.IsNullOrWhiteSpace(updateDto.ImageURL)
-                ? null
-                : updateDto.ImageURL.Trim();
+            try
+            {
+                if (updateDto.Image != null)
+                {
+                    newImageUrl = await UploadImageAsync(updateDto.Image);
+                    post.ImageURL = newImageUrl;
+                }
+                else if (updateDto.RemoveImage)
+                {
+                    post.ImageURL = null;
+                }
 
-            post.UpdatedAt = DateTime.UtcNow;
+                post.Content = newContent;
+                post.UpdatedAt = DateTime.UtcNow;
 
-            await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync();
 
-            return NoContent();
+                // Delete the previous image only after the database
+                // successfully saves the replacement/removal.
+                if (oldImageUrl != null &&
+                    (updateDto.Image != null || updateDto.RemoveImage))
+                {
+                    await _blobStorage.DeleteImageAsync(oldImageUrl);
+                }
+
+                return NoContent();
+            }
+            catch
+            {
+                // If saving failed, clean up the newly uploaded image.
+                if (newImageUrl != null)
+                    await _blobStorage.DeleteImageAsync(newImageUrl);
+
+                throw;
+            }
         }
 
         // DELETE: api/Posts/DeletePost/1
@@ -269,33 +351,24 @@ namespace api.Controllers
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(userIdClaim, out int userId))
-            {
                 return Unauthorized();
-            }
 
             var userIsApproved = await _context.Users
                 .AnyAsync(u => u.UserID == userId &&
                                u.AccountStatus == "Approved");
 
             if (!userIsApproved)
-            {
                 return Forbid();
-            }
 
             var post = await _context.Posts
                 .FirstOrDefaultAsync(p => p.PostID == id);
 
             if (post == null || post.IsDeleted)
-            {
                 return NotFound("Post not found.");
-            }
 
             if (post.UserID != userId)
-            {
                 return Forbid();
-            }
 
-            // soft delete
             post.IsDeleted = true;
             post.DeletedAt = DateTime.UtcNow;
             post.DeletedBy = userId;
@@ -311,6 +384,9 @@ namespace api.Controllers
 
             await _context.SaveChangesAsync();
 
+            if (post.ImageURL != null)
+                await _blobStorage.DeleteImageAsync(post.ImageURL);
+
             return NoContent();
         }
 
@@ -320,17 +396,12 @@ namespace api.Controllers
         public async Task<IActionResult> AdminDeletePost(
             [FromRoute] int id)
         {
-            // Get the administrator's ID from the JWT
             var userIdClaim = User.FindFirstValue(
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(userIdClaim, out int adminId))
-            {
                 return Unauthorized();
-            }
 
-            // Verify that the administrator still exists,
-            // is approved, and actually has the Admin role.
             var admin = await _context.Users
                 .Include(u => u.Role)
                 .FirstOrDefaultAsync(u => u.UserID == adminId);
@@ -342,21 +413,16 @@ namespace api.Controllers
                 return Forbid();
             }
 
-            // Find the post
             var post = await _context.Posts
                 .FirstOrDefaultAsync(p => p.PostID == id);
 
             if (post == null || post.IsDeleted)
-            {
                 return NotFound("Post not found.");
-            }
 
-            // Soft-delete the post
             post.IsDeleted = true;
             post.DeletedAt = DateTime.UtcNow;
             post.DeletedBy = adminId;
 
-            // Record the moderation action
             var auditLog = new AuditLog
             {
                 UserID = adminId,
@@ -367,6 +433,9 @@ namespace api.Controllers
             _context.AuditLogs.Add(auditLog);
 
             await _context.SaveChangesAsync();
+
+            if (post.ImageURL != null)
+                await _blobStorage.DeleteImageAsync(post.ImageURL);
 
             return NoContent();
         }

@@ -1,4 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿
+using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Http;
 
 namespace api.DTOs.Posts
 {
@@ -7,7 +9,6 @@ namespace api.DTOs.Posts
         [MaxLength(1000)]
         public string? Content { get; set; }
 
-        [MaxLength(500)]
-        public string? ImageURL { get; set; }
+        public IFormFile? Image { get; set; }
     }
 }

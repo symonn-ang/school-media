@@ -7,7 +7,13 @@ const api = axios.create({
     },
 });
 
+
 api.interceptors.request.use((config) => {
+    // Let the browser set the multipart Content-Type and boundary.
+    if (config.data instanceof FormData) {
+        config.headers.delete("Content-Type");
+    }
+
     const token = sessionStorage.getItem("authToken");
 
     if (token) {
@@ -16,5 +22,6 @@ api.interceptors.request.use((config) => {
 
     return config;
 });
+
 
 export default api;

@@ -1,5 +1,4 @@
-
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from "react";
 import type { PostData } from "../features/posts/Post";
 import type { PostResponse } from "../types/post";
 import { useAuth } from "./AuthContext";
@@ -51,8 +50,14 @@ type PostsContextType = {
     comments: Record<number, CommentData[]>;
     postsLoading: boolean;
     postsError: string | null;
-    addPost: (content: string) => Promise<void>;
-    toggleLike: (postId: number) => void;
+    addPost: (content: string, image?: File | null) => Promise<void>;
+    editPost: (
+        postId: number,
+        content: string,
+        image: File | null,
+        removeImage: boolean
+    ) => Promise<void>;
+    toggleLike: (postId: number) => Promise<void>;
     removePost: (postId: number) => Promise<void>;
     addComment: (postId: number, content: string) => void;
     removeComment: (commentId: number, postId: number) => void;
@@ -61,7 +66,6 @@ type PostsContextType = {
 const PostsContext = createContext<PostsContextType | undefined>(undefined);
 
 function formatPostDate(dateString: string): string {
-    // API timestamps are UTC, even when the response has no Z suffix.
     const utcDateString = /(?:Z|[+-]\d{2}:\d{2})$/i.test(dateString)
         ? dateString
         : `${dateString}Z`;
@@ -108,8 +112,8 @@ export function PostsProvider({ children }: { children: ReactNode }) {
     const [comments, setComments] = useState<Record<number, CommentData[]>>(mockComments);
     const [postsLoading, setPostsLoading] = useState(true);
     const [postsError, setPostsError] = useState<string | null>(null);
-
-    // Load posts from the API
+    const likingPosts = useRef(new Set<number>());
+    
     useEffect(() => {
         const loadPosts = async () => {
             try {
@@ -133,11 +137,8 @@ export function PostsProvider({ children }: { children: ReactNode }) {
     }, [user?.userID]);
 
     // Create a post through the API
-    const addPost = async (content: string) => {
-        const response = await postService.createPost({
-            content,
-            imageURL: null,
-        });
+    const addPost = async (content: string, image: File | null = null) => {
+        const response = await postService.createPost(content, image);
 
         const newPost = mapPost(response, user?.userID);
 
@@ -147,19 +148,97 @@ export function PostsProvider({ children }: { children: ReactNode }) {
         ]);
     };
 
-    // Temporary local like behavior until LikesController is connected
-    const toggleLike = (postId: number) => {
+    // Edit a post through the API
+    const editPost = async (
+        postId: number,
+        content: string,
+        image: File | null,
+        removeImage: boolean
+    ) => {
+        await postService.updatePost(
+            postId,
+            content,
+            image,
+            removeImage
+        );
+
+        // Reload the updated post from the API.
+        const updatedPost = await postService.getPost(postId);
+
         setPosts(currentPosts =>
             currentPosts.map(post =>
                 post.id === postId
-                    ? {
-                        ...post,
-                        isLiked: !post.isLiked,
-                        likesCount: post.likesCount + (post.isLiked ? -1 : 1),
-                    }
+                    ? mapPost(updatedPost, user?.userID)
                     : post
             )
         );
+    };
+
+    const toggleLike = async (postId: number) => {
+        // Prevent multiple simultaneous requests for the same post.
+        if (likingPosts.current.has(postId)) return;
+
+        const post = posts.find(p => p.id === postId);
+
+        if (!post) return;
+
+        likingPosts.current.add(postId);
+
+        const wasLiked = post.isLiked;
+        const newIsLiked = !wasLiked;
+
+        // Update the UI immediately.
+        setPosts(currentPosts =>
+            currentPosts.map(p =>
+                p.id === postId
+                    ? {
+                        ...p,
+                        isLiked: newIsLiked,
+                        likesCount: Math.max(
+                            0,
+                            p.likesCount + (newIsLiked ? 1 : -1)
+                        ),
+                    }
+                    : p
+            )
+        );
+
+        try {
+            // Save the change in the database.
+            const likeCount = newIsLiked
+                ? await postService.likePost(postId)
+                : await postService.unlikePost(postId);
+
+            // Synchronize with the actual count returned by the API.
+            setPosts(currentPosts =>
+                currentPosts.map(p =>
+                    p.id === postId
+                        ? {
+                            ...p,
+                            isLiked: newIsLiked,
+                            likesCount: likeCount,
+                        }
+                        : p
+                )
+            );
+        } catch (error) {
+            console.error("Failed to toggle like:", error);
+
+            // Restore the previous state if the request fails.
+            setPosts(currentPosts =>
+                currentPosts.map(p =>
+                    p.id === postId
+                        ? {
+                            ...p,
+                            isLiked: wasLiked,
+                            likesCount: post.likesCount,
+                        }
+                        : p
+                )
+            );
+        } finally {
+            likingPosts.current.delete(postId);
+        }
     };
 
     // Delete a post through the API
@@ -231,6 +310,7 @@ export function PostsProvider({ children }: { children: ReactNode }) {
                 postsLoading,
                 postsError,
                 addPost,
+                editPost,
                 toggleLike,
                 removePost,
                 addComment,

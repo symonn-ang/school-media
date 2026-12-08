@@ -8,9 +8,10 @@ type PostFeedProps = {
     onComment: (postId: number) => void;
     onDelete: (postId: number) => void;
     onReport: (postId: number, reason: string) => void;
+    onEdit: (post: PostData) => void;
 };
 
-export default function PostFeed({ posts, onOpen, onLike, onComment, onDelete, onReport }: PostFeedProps) {
+export default function PostFeed({ posts, onOpen, onLike, onComment, onDelete, onReport, onEdit }: PostFeedProps) {
     if (posts.length === 0) {
         return (
             <Card className="p-8 text-center">
@@ -33,6 +34,7 @@ export default function PostFeed({ posts, onOpen, onLike, onComment, onDelete, o
                         onComment={onComment}
                         onDelete={onDelete}
                         onReport={onReport}
+                        onEdit={onEdit}
                     />
                 </Card>
             ))}

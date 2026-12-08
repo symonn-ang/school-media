@@ -1,27 +1,92 @@
 import { useNavigate } from "react-router-dom";
-import { useRef, useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ImagePlus, X } from "lucide-react";
 import Avatar from "../components/ui/Avatar";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import PostFeed from "../features/posts/PostFeed";
-// import type { PostData } from "../features/posts/Post";
 import { usePosts } from "../context/PostsContext";
 import { useAuth } from "../context/AuthContext";
+import EditPostModal from "../features/posts/EditPostModal";
+import type { PostData } from "../features/posts/Post";
 
 export default function HomePage() {
     const [content, setContent] = useState("");
-    const { posts, addPost, toggleLike, removePost } = usePosts();
+    const [selectedImage, setSelectedImage] = useState<File | null>(null);
+    const [error, setError] = useState("");
+
+    const { posts, addPost, editPost, toggleLike, removePost } = usePosts();
+    const [editingPost, setEditingPost] = useState<PostData | null>(null);
+
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const imageInputRef = useRef<HTMLInputElement>(null);
 
-    const handlePost = () => {
-        if (!content.trim()) return;
+    const [imagePreview, setImagePreview] = useState<string | null>(null);
 
-        addPost(content.trim());
-        setContent("");
+    useEffect(() => {
+        if (!selectedImage) {
+            setImagePreview(null);
+            return;
+        }
 
-        if (textareaRef.current) {
-            textareaRef.current.style.height = "80px";
+        const previewUrl = URL.createObjectURL(selectedImage);
+        setImagePreview(previewUrl);
+
+        return () => URL.revokeObjectURL(previewUrl);
+    }, [selectedImage]);
+
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+
+        if (!file) return;
+
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+        if (!allowedTypes.includes(file.type)) {
+            setError("Please select a JPG, PNG, WebP, or GIF image.");
+            e.target.value = "";
+            return;
+        }
+
+        if (file.size > 5 * 1024 * 1024) {
+            setError("Image must not exceed 5 MB.");
+            e.target.value = "";
+            return;
+        }
+
+        setError("");
+        setSelectedImage(file);
+    };
+
+    const handleRemoveImage = () => {
+        setSelectedImage(null);
+
+        if (imageInputRef.current) {
+            imageInputRef.current.value = "";
+        }
+    };
+
+    const handlePost = async () => {
+        if (!content.trim() && !selectedImage) return;
+
+        try {
+            setError("");
+
+            await addPost(content.trim(), selectedImage);
+
+            setContent("");
+            setSelectedImage(null);
+
+            if (imageInputRef.current) {
+                imageInputRef.current.value = "";
+            }
+
+            if (textareaRef.current) {
+                textareaRef.current.style.height = "80px";
+            }
+        } catch (error) {
+            console.error("Failed to create post:", error);
+            setError("Unable to create your post. Please try again.");
         }
     };
 
@@ -37,10 +102,6 @@ export default function HomePage() {
         navigate(`/posts/${postId}`);
     };
 
-    const handleMore = (postId: number) => {
-        console.log("Open post options:", postId);
-    };
-
     const handleDelete = (postId: number) => {
         removePost(postId);
     };
@@ -50,16 +111,25 @@ export default function HomePage() {
     };
 
     const navigate = useNavigate();
-
     const { user } = useAuth();
 
     const currentUserName = user
         ? `${user.firstName} ${user.lastName}`
         : "HCDC Student";
 
+    const handleSaveEdit = async (
+        content: string,
+        image: File | null,
+        removeImage: boolean
+    ) => {
+        if (!editingPost) return;
+
+        await editPost(editingPost.id, content, image, removeImage);
+        setEditingPost(null);
+    };
+
     return (
         <div className="space-y-0">
-            {/* Create post */}
             <Card className="p-4">
                 <div className="flex items-start gap-3">
                     <Avatar
@@ -84,12 +154,55 @@ export default function HomePage() {
                     />
                 </div>
 
-                <div className="border-t border-border mt-4 pt-3 flex items-center justify-between">
-                    <button type="button" className="flex items-center gap-2 text-muted hover:text-brand-red cursor-pointer transition-colors">
-                        <ImagePlus size={24} />
-                    </button>
+                {imagePreview && (
+                    <div className="relative mt-3 ml-0 sm:ml-12">
+                        <img
+                            src={imagePreview}
+                            alt="Selected post"
+                            className="max-h-[350px] w-auto max-w-full rounded-xl object-contain border border-border"
+                        />
 
-                    <Button size="md" className="w-24" disabled={!content.trim()} onClick={handlePost}>
+                        <button
+                            type="button"
+                            onClick={handleRemoveImage}
+                            className="absolute top-2 right-2 rounded-full bg-black/70 text-white p-2 hover:bg-black transition-colors"
+                            aria-label="Remove selected image"
+                        >
+                            <X size={18} />
+                        </button>
+                    </div>
+                )}
+
+                {error && (
+                    <p className="text-sm text-red-500 mt-3">{error}</p>
+                )}
+
+                <div className="border-t border-border mt-4 pt-3 flex items-center justify-between">
+                    <div>
+                        <input
+                            ref={imageInputRef}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                            onChange={handleImageChange}
+                            className="hidden"
+                        />
+
+                        <button
+                            type="button"
+                            onClick={() => imageInputRef.current?.click()}
+                            className="flex items-center gap-2 text-muted hover:text-brand-red cursor-pointer transition-colors"
+                            aria-label="Add image"
+                        >
+                            <ImagePlus size={24} />
+                        </button>
+                    </div>
+
+                    <Button
+                        size="md"
+                        className="w-24"
+                        disabled={!content.trim() && !selectedImage}
+                        onClick={handlePost}
+                    >
                         Post
                     </Button>
                 </div>
@@ -102,7 +215,15 @@ export default function HomePage() {
                 onComment={handleComment}
                 onDelete={handleDelete}
                 onReport={handleReport}
+                onEdit={(post) => setEditingPost(post)}
             />
+            {editingPost && (
+                <EditPostModal
+                    post={editingPost}
+                    onClose={() => setEditingPost(null)}
+                    onSubmit={handleSaveEdit}
+                />
+            )}
         </div>
     );
 }

@@ -24,11 +24,12 @@ type PostProps = {
     onComment: (postId: number) => void;
     onDelete: (postId: number) => void;
     onReport: (postId: number, reason: string) => void;
+    onEdit: (post: PostData) => void;
     showCommentButton?: boolean;
     isClickable?: boolean;
 };
 
-export default function Post({ post, onOpen, onLike, onComment, onDelete, onReport, showCommentButton = true, isClickable = true }: PostProps) {
+export default function Post({ post, onOpen, onLike, onComment, onDelete, onReport, onEdit, showCommentButton = true, isClickable = true }: PostProps) {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
     const [isReportOpen, setIsReportOpen] = useState(false);
@@ -95,16 +96,31 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
                             {isMenuOpen && (
                                 <div className="absolute right-0 bottom-full z-20 mb-0 w-40 rounded-xl border border-border bg-surface shadow-lg py-0">
                                     {post.isOwn ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setIsMenuOpen(false);
-                                                setIsDeleteConfirmOpen(true);
-                                            }}
-                                            className="w-full px-4 py-2 text-left text-sm text-foreground rounded-xl hover:bg-brand-red/10 hover:text-brand-red cursor-pointer transition-colors"
-                                        >
-                                            Delete post
-                                        </button>
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setIsMenuOpen(false);
+                                                    onEdit(post);
+                                                }}
+                                                className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-neutral-100 rounded-t-xl py-2
+                                            dark:hover:bg-neutral-800 cursor-pointer transition-colors"
+                                            >
+                                                Edit post
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setIsMenuOpen(false);
+                                                    setIsDeleteConfirmOpen(true);
+                                                }}
+                                                className="w-full px-4 py-2 text-left text-sm text-foreground rounded-b-xl hover:bg-brand-red/10 hover:text-brand-red cursor-pointer transition-colors"
+                                            >
+                                                Delete post
+                                            </button>
+                                        </>
+
                                     ) : (
                                         <button
                                             type="button"
@@ -140,6 +156,7 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
 
                     {/* Post actions */}
                     <div className="flex items-center gap-10 mt-4">
+                        {/* Like Button */}
                         <button
                             type="button"
                             onClick={(e) => {
@@ -148,15 +165,16 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
                             }}
                             aria-label={post.isLiked ? "Unlike post" : "Like post"}
                             aria-pressed={post.isLiked}
-                            className={`flex items-center gap-2 text-sm cursor-pointer transition-colors ${post.isLiked
-                                ? "text-brand-red"
-                                : "text-muted hover:text-brand-red"
+                            className={`flex items-center gap-2 text-sm cursor-pointer transition-all duration-200 ${post.isLiked
+                                    ? "text-brand-red"
+                                    : "text-muted hover:text-brand-red hover:drop-shadow-[0_0_8px_rgba(239,68,68,0.6)]"
                                 }`}
                         >
                             <Heart size={19} fill={post.isLiked ? "currentColor" : "none"} />
                             <span>{post.likesCount}</span>
                         </button>
 
+                        {/* Comment Button */}
                         {showCommentButton && (
                             <button
                                 type="button"
@@ -165,7 +183,7 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
                                     onComment(post.id);
                                 }}
                                 aria-label="View comments"
-                                className="flex items-center gap-2 text-sm text-muted hover:text-brand-blue cursor-pointer transition-colors"
+                                className="flex items-center gap-2 text-sm text-muted hover:text-brand-blue hover:drop-shadow-[0_0_8px_rgba(59,130,246,0.6)] cursor-pointer transition-all duration-200"
                             >
                                 <MessageCircle size={19} />
                                 <span>{post.commentsCount}</span>

@@ -9,10 +9,25 @@ using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Text;
+using Azure.Storage.Blobs;
+using api.Services.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+
+var azureConnectionString = builder.Configuration["AzureStorage:ConnectionString"];
+
+if (string.IsNullOrWhiteSpace(azureConnectionString))
+{
+    throw new InvalidOperationException(
+        "Azure Storage connection string is not configured.");
+}
+
+builder.Services.AddSingleton(
+    new BlobServiceClient(azureConnectionString));
+
+builder.Services.AddScoped<BlobStorageService>();
 
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 
