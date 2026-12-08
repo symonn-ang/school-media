@@ -1,5 +1,5 @@
 import api from "./api";
-import type { PostResponse } from "../types/post";
+import type { PostResponse, CommentResponse } from "../types/post";
 
 const postService = {
     getAllPosts: async (): Promise<PostResponse[]> => {
@@ -66,9 +66,57 @@ const postService = {
         return response.data.likeCount;
     },
 
+    likeComment: async (commentId: number): Promise<number> => {
+        const response = await api.post(
+            `/CommentLikes/LikeComment/${commentId}`
+        );
+
+        return response.data.likeCount;
+    },
+
+    unlikeComment: async (commentId: number): Promise<number> => {
+        const response = await api.delete(
+            `/CommentLikes/UnlikeComment/${commentId}`
+        );
+
+        return response.data.likeCount;
+    },
+
+    getPostComments: async (postId: number): Promise<CommentResponse[]> => {
+        const response = await api.get<CommentResponse[]>(
+            `/Comments/GetPostComments/${postId}`
+        );
+
+        return response.data;
+    },
+
+    createComment: async (
+        postId: number,
+        content: string
+    ): Promise<CommentResponse> => {
+        const response = await api.post<CommentResponse>(
+            `/Comments/AddComment/${postId}`,
+            { content }
+        );
+
+        return response.data;
+    },
+
+    updateComment: async (
+        commentId: number,
+        content: string
+    ): Promise<void> => {
+        await api.put(`/Comments/EditComment/${commentId}`, { content });
+    },
+
+    deleteComment: async (commentId: number): Promise<void> => {
+        await api.delete(`/Comments/DeleteComment/${commentId}`);
+    },
+
     deletePost: async (id: number): Promise<void> => {
         await api.delete(`/Posts/DeletePost/${id}`);
     }
+
 };
 
 export default postService;

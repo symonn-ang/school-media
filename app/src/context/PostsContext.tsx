@@ -1,49 +1,23 @@
-import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useRef, type ReactNode } from "react";
 import type { PostData } from "../features/posts/Post";
-import type { PostResponse } from "../types/post";
+import type { PostResponse, CommentResponse } from "../types/post";
 import { useAuth } from "./AuthContext";
 import postService from "../services/postService";
 
 export type CommentData = {
     id: number;
     postId: number;
+    userId: number;
+    email: string;
     authorName: string;
-    username: string;
+    avatarUrl: string | null;
     content: string;
     createdAt: string;
+    likesCount: number;
+    isLiked: boolean;
     isOwn?: boolean;
 };
 
-const mockComments: Record<number, CommentData[]> = {
-    1: [
-        {
-            id: 1,
-            postId: 1,
-            authorName: "Maria Santos",
-            username: "mariasantos",
-            content: "I'm excited too! Looking forward to seeing everyone there.",
-            createdAt: "1h",
-        },
-        {
-            id: 2,
-            postId: 1,
-            authorName: "Pedro Garcia",
-            username: "pedrogarcia",
-            content: "Hopefully we get some fun activities this year!",
-            createdAt: "30m",
-        },
-    ],
-    2: [
-        {
-            id: 3,
-            postId: 2,
-            authorName: "Juan Dela Cruz",
-            username: "juandelacruz",
-            content: "Congrats on finishing! Enjoy the break.",
-            createdAt: "2h",
-        },
-    ],
-};
 
 type PostsContextType = {
     posts: PostData[];
@@ -58,9 +32,16 @@ type PostsContextType = {
         removeImage: boolean
     ) => Promise<void>;
     toggleLike: (postId: number) => Promise<void>;
+    toggleCommentLike: (commentId: number, postId: number) => Promise<void>;
     removePost: (postId: number) => Promise<void>;
-    addComment: (postId: number, content: string) => void;
-    removeComment: (commentId: number, postId: number) => void;
+    loadComments: (postId: number) => Promise<void>;
+    addComment: (postId: number, content: string) => Promise<void>;
+    removeComment: (commentId: number, postId: number) => Promise<void>;
+    editComment: (
+        commentId: number,
+        postId: number,
+        content: string
+    ) => Promise<void>;
 };
 
 const PostsContext = createContext<PostsContextType | undefined>(undefined);
@@ -105,15 +86,35 @@ function mapPost(response: PostResponse, currentUserId?: number): PostData {
     };
 }
 
+function mapComment(
+    response: CommentResponse,
+    currentUserId?: number
+): CommentData {
+    return {
+        id: response.commentID,
+        postId: response.postID,
+        userId: response.userID,
+        email: response.email,
+        authorName: `${response.firstName} ${response.lastName}`,
+        avatarUrl: response.profilePicture,
+        content: response.content,
+        createdAt: formatPostDate(response.createdAt),
+        likesCount: response.likeCount,
+        isLiked: response.isLiked,
+        isOwn: response.userID === currentUserId,
+    };
+}
+
 export function PostsProvider({ children }: { children: ReactNode }) {
     const { user } = useAuth();
 
     const [posts, setPosts] = useState<PostData[]>([]);
-    const [comments, setComments] = useState<Record<number, CommentData[]>>(mockComments);
+    const [comments, setComments] = useState<Record<number, CommentData[]>>({});
     const [postsLoading, setPostsLoading] = useState(true);
     const [postsError, setPostsError] = useState<string | null>(null);
     const likingPosts = useRef(new Set<number>());
-    
+    const likingComments = useRef(new Set<number>());
+
     useEffect(() => {
         const loadPosts = async () => {
             try {
@@ -241,6 +242,79 @@ export function PostsProvider({ children }: { children: ReactNode }) {
         }
     };
 
+    const toggleCommentLike = async (
+        commentId: number,
+        postId: number
+    ) => {
+        if (likingComments.current.has(commentId)) return;
+
+        const comment = (comments[postId] ?? [])
+            .find(c => c.id === commentId);
+
+        if (!comment) return;
+
+        likingComments.current.add(commentId);
+
+        const wasLiked = comment.isLiked;
+        const newIsLiked = !wasLiked;
+
+        // Update the UI immediately.
+        setComments(currentComments => ({
+            ...currentComments,
+            [postId]: (currentComments[postId] ?? []).map(c =>
+                c.id === commentId
+                    ? {
+                        ...c,
+                        isLiked: newIsLiked,
+                        likesCount: Math.max(
+                            0,
+                            c.likesCount + (newIsLiked ? 1 : -1)
+                        ),
+                    }
+                    : c
+            ),
+        }));
+
+        try {
+            // Save the change in the database.
+            const likeCount = newIsLiked
+                ? await postService.likeComment(commentId)
+                : await postService.unlikeComment(commentId);
+
+            // Synchronize with the actual count from the API.
+            setComments(currentComments => ({
+                ...currentComments,
+                [postId]: (currentComments[postId] ?? []).map(c =>
+                    c.id === commentId
+                        ? {
+                            ...c,
+                            isLiked: newIsLiked,
+                            likesCount: likeCount,
+                        }
+                        : c
+                ),
+            }));
+        } catch (error) {
+            console.error("Failed to toggle comment like:", error);
+
+            // Restore the previous state if the request fails.
+            setComments(currentComments => ({
+                ...currentComments,
+                [postId]: (currentComments[postId] ?? []).map(c =>
+                    c.id === commentId
+                        ? {
+                            ...c,
+                            isLiked: wasLiked,
+                            likesCount: comment.likesCount,
+                        }
+                        : c
+                ),
+            }));
+        } finally {
+            likingComments.current.delete(commentId);
+        }
+    };
+
     // Delete a post through the API
     const removePost = async (postId: number) => {
         await postService.deletePost(postId);
@@ -256,21 +330,37 @@ export function PostsProvider({ children }: { children: ReactNode }) {
         });
     };
 
-    // Temporary local comment behavior until CommentsController is connected
-    const addComment = (postId: number, content: string) => {
-        const newComment: CommentData = {
-            id: Date.now(),
-            postId,
-            authorName: `${user?.firstName ?? ""} ${user?.lastName ?? ""}`.trim(),
-            username: "",
-            content,
-            createdAt: "now",
-            isOwn: true,
-        };
+
+    // Load comments for a specific post
+    const loadComments = useCallback(async (postId: number) => {
+        try {
+            const response = await postService.getPostComments(postId);
+
+            setComments(currentComments => ({
+                ...currentComments,
+                [postId]: response.map(comment =>
+                    mapComment(comment, user?.userID)
+                ),
+            }));
+        } catch (error) {
+            console.error("Failed to load comments:", error);
+            throw error;
+        }
+    }, [user?.userID]);
+
+
+    // Create a comment through the API
+    const addComment = async (postId: number, content: string) => {
+        const response = await postService.createComment(postId, content);
+
+        const newComment = mapComment(response, user?.userID);
 
         setComments(currentComments => ({
             ...currentComments,
-            [postId]: [...(currentComments[postId] ?? []), newComment],
+            [postId]: [
+                newComment,
+                ...(currentComments[postId] ?? []),
+            ],
         }));
 
         setPosts(currentPosts =>
@@ -282,16 +372,36 @@ export function PostsProvider({ children }: { children: ReactNode }) {
         );
     };
 
-    const removeComment = (commentId: number, postId: number) => {
-        setComments(current => ({
-            ...current,
-            [postId]: (current[postId] ?? []).filter(
+    const editComment = async (
+        commentId: number,
+        postId: number,
+        content: string
+    ) => {
+        await postService.updateComment(commentId, content);
+
+        setComments(currentComments => ({
+            ...currentComments,
+            [postId]: (currentComments[postId] ?? []).map(comment =>
+                comment.id === commentId
+                    ? { ...comment, content }
+                    : comment
+            ),
+        }));
+    };
+
+    // Delete a comment through the API
+    const removeComment = async (commentId: number, postId: number) => {
+        await postService.deleteComment(commentId);
+
+        setComments(currentComments => ({
+            ...currentComments,
+            [postId]: (currentComments[postId] ?? []).filter(
                 comment => comment.id !== commentId
             ),
         }));
 
-        setPosts(current =>
-            current.map(post =>
+        setPosts(currentPosts =>
+            currentPosts.map(post =>
                 post.id === postId
                     ? {
                         ...post,
@@ -312,9 +422,12 @@ export function PostsProvider({ children }: { children: ReactNode }) {
                 addPost,
                 editPost,
                 toggleLike,
+                toggleCommentLike,
                 removePost,
+                loadComments,
                 addComment,
                 removeComment,
+                editComment,
             }}
         >
             {children}

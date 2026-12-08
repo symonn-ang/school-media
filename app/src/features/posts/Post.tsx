@@ -35,6 +35,7 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
     const [isReportOpen, setIsReportOpen] = useState(false);
     const [reportReason, setReportReason] = useState("");
     const [reportDetails, setReportDetails] = useState("");
+    const [isImageOpen, setIsImageOpen] = useState(false);
 
     const menuRef = useRef<HTMLDivElement>(null);
 
@@ -51,6 +52,22 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
             document.removeEventListener("mousedown", handleClickOutside);
         };
     }, []);
+
+    useEffect(() => {
+        if (!isImageOpen) return;
+
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                setIsImageOpen(false);
+            }
+        };
+
+        document.addEventListener("keydown", handleEscape);
+
+        return () => {
+            document.removeEventListener("keydown", handleEscape);
+        };
+    }, [isImageOpen]);
 
     return (
         <article
@@ -147,11 +164,17 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
 
                     {/* Optional post image */}
                     {post.imageUrl && (
-                        <img
-                            src={post.imageUrl}
-                            alt="Post attachment"
-                            className="mt-3 w-full max-h-[450px] object-cover rounded-xl border border-border"
-                        />
+                        <div
+                            onClick={(e) => e.stopPropagation()}
+                            className="mt-3"
+                        >
+                            <img
+                                src={post.imageUrl}
+                                alt="Post attachment"
+                                onClick={() => setIsImageOpen(true)}
+                                className="w-full max-h-[450px] object-cover rounded-xl border border-border cursor-zoom-in"
+                            />
+                        </div>
                     )}
 
                     {/* Post actions */}
@@ -166,8 +189,8 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
                             aria-label={post.isLiked ? "Unlike post" : "Like post"}
                             aria-pressed={post.isLiked}
                             className={`flex items-center gap-2 text-sm cursor-pointer transition-all duration-200 ${post.isLiked
-                                    ? "text-brand-red"
-                                    : "text-muted hover:text-brand-red hover:drop-shadow-[0_0_8px_rgba(239,68,68,0.6)]"
+                                ? "text-brand-red"
+                                : "text-muted hover:text-brand-red hover:drop-shadow-[0_0_8px_rgba(239,68,68,0.6)]"
                                 }`}
                         >
                             <Heart size={19} fill={post.isLiked ? "currentColor" : "none"} />
@@ -312,6 +335,35 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
                             </button>
                         </div>
                     </div>
+                </div>
+            )}
+            {/* Enlarged post image */}
+            {isImageOpen && post.imageUrl && (
+                <div
+                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 cursor-pointer"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setIsImageOpen(false);
+                    }}
+                >
+                    <button
+                        type="button"
+                        aria-label="Close enlarged image"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setIsImageOpen(false);
+                        }}
+                        className="absolute top-5 right-5 text-white text-3xl cursor-pointer hover:text-neutral-300 transition-colors"
+                    >
+                        ×
+                    </button>
+
+                    <img
+                        src={post.imageUrl}
+                        alt="Enlarged post attachment"
+                        onClick={(e) => e.stopPropagation()}
+                        className="max-w-full max-h-[90vh] object-contain rounded-lg cursor-default"
+                    />
                 </div>
             )}
         </article>

@@ -27,6 +27,13 @@ namespace api.Controllers
         public async Task<ActionResult<List<CommentResponseDto>>> GetPostComments(
             [FromRoute] int postId)
         {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int userId))
+            {
+                return Unauthorized();
+            }
+
             var postExists = await _context.Posts
                 .AnyAsync(p => p.PostID == postId &&
                                !p.IsDeleted &&
@@ -48,13 +55,16 @@ namespace api.Controllers
                     CommentID = c.CommentID,
                     PostID = c.PostID,
                     UserID = c.UserID,
-
+                    Email = c.User.Email,
                     FirstName = c.User.FirstName,
                     LastName = c.User.LastName,
                     ProfilePicture = c.User.ProfilePicture,
 
                     Content = c.Content,
                     LikeCount = c.LikeCount,
+                    IsLiked = _context.CommentLikes.Any(cl =>
+                    cl.CommentID == c.CommentID &&
+                    cl.UserID == userId),
 
                     CreatedAt = c.CreatedAt,
                     UpdatedAt = c.UpdatedAt
@@ -150,6 +160,7 @@ namespace api.Controllers
 
                 Content = comment.Content,
                 LikeCount = comment.LikeCount,
+                IsLiked = false,
 
                 CreatedAt = comment.CreatedAt,
                 UpdatedAt = comment.UpdatedAt
