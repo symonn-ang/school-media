@@ -1,3 +1,6 @@
+# ========================
+# .NET / ASP.NET Core
+# ========================
 bin/
 obj/
 [Bb]in/
@@ -52,6 +55,24 @@ appsettings.*.json
 secrets.json
 *.pem
 *.key
+**/secrets/
+connectionstrings.json
+
+# ========================
+# Azure
+# ========================
+.azure/
+*.azurePubxml
+PublishProfiles/
+local.settings.json
+**/local.settings.json
+
+# Azurite (local Azure Storage emulator)
+.azurite/
+__azurite_db*__.json
+__blobstorage__/
+__queuestorage__/
+__tablestorage__/
 
 # ========================
 # IDE & Editors
