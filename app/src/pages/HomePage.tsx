@@ -5,8 +5,9 @@ import Avatar from "../components/ui/Avatar";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import PostFeed from "../features/posts/PostFeed";
-import type { PostData } from "../features/posts/Post";
+// import type { PostData } from "../features/posts/Post";
 import { usePosts } from "../context/PostsContext";
+import { useAuth } from "../context/AuthContext";
 
 export default function HomePage() {
     const [content, setContent] = useState("");
@@ -50,12 +51,22 @@ export default function HomePage() {
 
     const navigate = useNavigate();
 
+    const { user } = useAuth();
+
+    const currentUserName = user
+        ? `${user.firstName} ${user.lastName}`
+        : "HCDC Student";
+
     return (
         <div className="space-y-0">
             {/* Create post */}
             <Card className="p-4">
                 <div className="flex items-start gap-3">
-                    <Avatar name="HCDC Student" size="lg" />
+                    <Avatar
+                        src={user?.profilePicture}
+                        name={currentUserName}
+                        size="lg"
+                    />
 
                     <textarea
                         ref={textareaRef}

@@ -2,21 +2,31 @@ import { useState } from "react";
 import { ImagePlus, X } from "lucide-react";
 import Avatar from "../../components/ui/Avatar";
 import Button from "../../components/ui/Button";
+import { useAuth } from "../../context/AuthContext";
 
 type PostComposerModalProps = {
     onClose: () => void;
-    onSubmit: (content: string) => void;
+    onSubmit: (content: string) => Promise<void>;
 };
 
 export default function PostComposerModal({ onClose, onSubmit }: PostComposerModalProps) {
     const [content, setContent] = useState("");
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
         if (!content.trim()) return;
-        onSubmit(content.trim());
-        setContent("");
-        onClose();
+
+        try {
+            await onSubmit(content.trim());
+            setContent("");
+            onClose();
+        } catch (error) {
+            console.error("Failed to create post:", error);
+            alert("Unable to publish your post. Please try again.");
+        }
     };
+    
+    const { user } = useAuth();
+    const currentUserName = user ? `${user.firstName} ${user.lastName}` : "HCDC Student";
 
     return (
         <div
@@ -46,7 +56,7 @@ export default function PostComposerModal({ onClose, onSubmit }: PostComposerMod
 
                 <div className="p-4">
                     <div className="flex items-start gap-3">
-                        <Avatar name="HCDC Student" size="lg" />
+                        <Avatar src={user?.profilePicture} name={currentUserName} size="lg" />
                         <textarea
                             autoFocus
                             value={content}

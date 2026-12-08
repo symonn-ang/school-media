@@ -4,10 +4,11 @@ import Avatar from "../../components/ui/Avatar";
 
 export type PostData = {
     id: number;
+    userId: number;
     authorName: string;
-    username: string;
+    email: string;
     avatarUrl?: string | null;
-    content: string;
+    content: string | null;
     createdAt: string;
     imageUrl?: string | null;
     likesCount: number;
@@ -70,9 +71,8 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
                                 <span className="font-bold text-foreground truncate">
                                     {post.authorName}
                                 </span>
-
                                 <span className="text-sm text-muted whitespace-nowrap">
-                                    @{post.username}
+                                    @{post.email}
                                 </span>
 
                                 <span className="text-sm text-muted whitespace-nowrap">
@@ -123,10 +123,11 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
                         </div>
                     </div>
 
-                    {/* Post content */}
-                    <p className="text-foreground text-sm mt-2 whitespace-pre-wrap break-words">
-                        {post.content}
-                    </p>
+                    {post.content && (
+                        <p className="text-foreground text-sm mt-2 whitespace-pre-wrap break-words">
+                            {post.content}
+                        </p>
+                    )}
 
                     {/* Optional post image */}
                     {post.imageUrl && (

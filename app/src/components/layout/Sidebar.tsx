@@ -34,9 +34,8 @@ export default function Sidebar() {
   const { addPost } = usePosts();
   const { user } = useAuth();
 
-  const handleCreatePost = (content: string) => {
-    console.log("New post:", content);
-    addPost(content)
+  const handleCreatePost = async (content: string) => {
+    await addPost(content);
   };
 
   const navigate = useNavigate();

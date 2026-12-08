@@ -25,6 +25,22 @@ namespace api.Controllers
         [HttpGet("GetAllPosts")]
         public async Task<ActionResult<List<PostResponseDto>>> GetAllPosts()
         {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int userId))
+            {
+                return Unauthorized();
+            }
+
+            var userIsApproved = await _context.Users
+                .AnyAsync(u => u.UserID == userId &&
+                               u.AccountStatus == "Approved");
+
+            if (!userIsApproved)
+            {
+                return Forbid();
+            }
+
             var posts = await _context.Posts
                 .Where(p => !p.IsDeleted &&
                             p.User.AccountStatus == "Approved")
@@ -36,6 +52,7 @@ namespace api.Controllers
 
                     FirstName = p.User.FirstName,
                     LastName = p.User.LastName,
+
                     ProfilePicture = p.User.ProfilePicture,
 
                     Content = p.Content,
@@ -43,6 +60,9 @@ namespace api.Controllers
 
                     LikeCount = p.LikeCount,
                     CommentCount = p.CommentCount,
+                    IsLiked = _context.Likes.Any(l =>
+                    l.PostID == p.PostID &&
+                    l.UserID == userId),
 
                     CreatedAt = p.CreatedAt,
                     UpdatedAt = p.UpdatedAt
@@ -57,6 +77,22 @@ namespace api.Controllers
         public async Task<ActionResult<PostResponseDto>> GetPost(
             [FromRoute] int id)
         {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int userId))
+            {
+                return Unauthorized();
+            }
+
+            var userIsApproved = await _context.Users
+                .AnyAsync(u => u.UserID == userId &&
+                               u.AccountStatus == "Approved");
+
+            if (!userIsApproved)
+            {
+                return Forbid();
+            }
+
             var post = await _context.Posts
                 .Where(p => p.PostID == id &&
                             !p.IsDeleted &&
@@ -68,6 +104,7 @@ namespace api.Controllers
 
                     FirstName = p.User.FirstName,
                     LastName = p.User.LastName,
+                    Email = p.User.Email,   
                     ProfilePicture = p.User.ProfilePicture,
 
                     Content = p.Content,
@@ -75,6 +112,9 @@ namespace api.Controllers
 
                     LikeCount = p.LikeCount,
                     CommentCount = p.CommentCount,
+                    IsLiked = _context.Likes.Any(l =>
+                        l.PostID == p.PostID &&
+                        l.UserID == userId),
 
                     CreatedAt = p.CreatedAt,
                     UpdatedAt = p.UpdatedAt
@@ -141,6 +181,7 @@ namespace api.Controllers
 
                 FirstName = user.FirstName,
                 LastName = user.LastName,
+                Email = user.Email,
                 ProfilePicture = user.ProfilePicture,
 
                 Content = post.Content,
@@ -148,6 +189,7 @@ namespace api.Controllers
 
                 LikeCount = post.LikeCount,
                 CommentCount = post.CommentCount,
+                IsLiked = false,
 
                 CreatedAt = post.CreatedAt,
                 UpdatedAt = post.UpdatedAt
