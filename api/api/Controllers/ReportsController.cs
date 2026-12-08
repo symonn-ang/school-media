@@ -2,7 +2,6 @@
 using api.DTOs.Reports;
 using api.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -21,74 +20,128 @@ namespace api.Controllers
             _context = context;
         }
 
-        // POST: api/Reports/ReportPost/1
-        [HttpPost("ReportPost/{postId:int}")]
-        public async Task<IActionResult> ReportPost(
-            [FromRoute] int postId,
-            [FromBody] CreateReportDto createDto)
+        private async Task<int?> GetApprovedUserId()
         {
-            if (string.IsNullOrWhiteSpace(createDto.Reason))
-            {
-                return BadRequest("Report reason is required.");
-            }
-
             var userIdClaim = User.FindFirstValue(
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(userIdClaim, out int userId))
-            {
-                return Unauthorized();
-            }
+                return null;
 
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.UserID == userId &&
-                                          u.AccountStatus == "Approved");
+            var userExists = await _context.Users.AnyAsync(u =>
+                u.UserID == userId &&
+                u.AccountStatus == "Approved");
 
-            if (user == null)
-            {
+            return userExists ? userId : null;
+        }
+
+        // POST: api/Reports/ReportPost/1
+        [HttpPost("ReportPost/{postId:int}")]
+        public async Task<IActionResult> ReportPost(
+            int postId,
+            [FromBody] CreateReportDto createDto)
+        {
+            if (string.IsNullOrWhiteSpace(createDto.Reason))
+                return BadRequest("Report reason is required.");
+
+            var userId = await GetApprovedUserId();
+
+            if (userId == null)
                 return Forbid();
-            }
 
             var post = await _context.Posts
-                .FirstOrDefaultAsync(p => p.PostID == postId && !p.IsDeleted);
+                .FirstOrDefaultAsync(p =>
+                    p.PostID == postId &&
+                    !p.IsDeleted &&
+                    p.User.AccountStatus == "Approved");
 
             if (post == null)
-            {
                 return NotFound("Post not found.");
-            }
 
-            // Prevent users from reporting their own posts.
-            if (post.UserID == userId)
-            {
+            if (post.UserID == userId.Value)
                 return BadRequest("You cannot report your own post.");
-            }
 
-            // Prevent duplicate pending reports from the same user.
-            var existingReport = await _context.Reports
-                .AnyAsync(r => r.ReporterID == userId &&
-                               r.PostID == postId &&
-                               r.Status == "Pending");
+            var existingReport = await _context.Reports.AnyAsync(r =>
+                r.ReporterID == userId.Value &&
+                r.PostID == postId &&
+                r.Status == "Pending");
 
             if (existingReport)
-            {
                 return Conflict("You already have a pending report for this post.");
-            }
 
             var report = new Report
             {
-                ReporterID = userId,
+                ReporterID = userId.Value,
                 PostID = postId,
+                CommentID = null,
                 Reason = createDto.Reason.Trim(),
-                Status = "Pending"
+                Status = "Pending",
+                CreatedAt = DateTime.UtcNow
             };
 
             _context.Reports.Add(report);
-
             await _context.SaveChangesAsync();
 
             return Ok(new
             {
                 message = "Post reported successfully.",
+                reportID = report.ReportID
+            });
+        }
+
+        // POST: api/Reports/ReportComment/1
+        [HttpPost("ReportComment/{commentId:int}")]
+        public async Task<IActionResult> ReportComment(
+            int commentId,
+            [FromBody] CreateReportDto createDto)
+        {
+            if (string.IsNullOrWhiteSpace(createDto.Reason))
+                return BadRequest("Report reason is required.");
+
+            var userId = await GetApprovedUserId();
+
+            if (userId == null)
+                return Forbid();
+
+            var comment = await _context.Comments
+                .Include(c => c.Post)
+                .FirstOrDefaultAsync(c =>
+                    c.CommentID == commentId &&
+                    !c.IsDeleted &&
+                    !c.Post.IsDeleted &&
+                    c.User.AccountStatus == "Approved" &&
+                    c.Post.User.AccountStatus == "Approved");
+
+            if (comment == null)
+                return NotFound("Comment not found.");
+
+            if (comment.UserID == userId.Value)
+                return BadRequest("You cannot report your own comment.");
+
+            var existingReport = await _context.Reports.AnyAsync(r =>
+                r.ReporterID == userId.Value &&
+                r.CommentID == commentId &&
+                r.Status == "Pending");
+
+            if (existingReport)
+                return Conflict("You already have a pending report for this comment.");
+
+            var report = new Report
+            {
+                ReporterID = userId.Value,
+                PostID = null,
+                CommentID = commentId,
+                Reason = createDto.Reason.Trim(),
+                Status = "Pending",
+                CreatedAt = DateTime.UtcNow
+            };
+
+            _context.Reports.Add(report);
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                message = "Comment reported successfully.",
                 reportID = report.ReportID
             });
         }
@@ -108,17 +161,32 @@ namespace api.Controllers
                     ReporterFirstName = r.Reporter.FirstName,
                     ReporterLastName = r.Reporter.LastName,
 
+                    TargetType = r.PostID != null ? "Post" : "Comment",
+
                     PostID = r.PostID,
-                    PostContent = r.Post.Content,
+                    PostContent = r.Post != null
+                        ? r.Post.Content
+                        : null,
+
+                    CommentID = r.CommentID,
+                    CommentContent = r.Comment != null
+                        ? r.Comment.Content
+                        : null,
+
+                    RelatedPostID = r.Comment != null
+                        ? r.Comment.PostID
+                        : null,
 
                     Reason = r.Reason,
                     Status = r.Status,
 
                     ReviewedBy = r.ReviewedBy,
                     ReviewerFirstName = r.Reviewer != null
-                        ? r.Reviewer.FirstName : null,
+                        ? r.Reviewer.FirstName
+                        : null,
                     ReviewerLastName = r.Reviewer != null
-                        ? r.Reviewer.LastName : null,
+                        ? r.Reviewer.LastName
+                        : null,
 
                     CreatedAt = r.CreatedAt,
                     ReviewedAt = r.ReviewedAt
@@ -144,17 +212,32 @@ namespace api.Controllers
                     ReporterFirstName = r.Reporter.FirstName,
                     ReporterLastName = r.Reporter.LastName,
 
+                    TargetType = r.PostID != null ? "Post" : "Comment",
+
                     PostID = r.PostID,
-                    PostContent = r.Post.Content,
+                    PostContent = r.Post != null
+                        ? r.Post.Content
+                        : null,
+
+                    CommentID = r.CommentID,
+                    CommentContent = r.Comment != null
+                        ? r.Comment.Content
+                        : null,
+
+                    RelatedPostID = r.Comment != null
+                        ? r.Comment.PostID
+                        : null,
 
                     Reason = r.Reason,
                     Status = r.Status,
 
                     ReviewedBy = r.ReviewedBy,
                     ReviewerFirstName = r.Reviewer != null
-                        ? r.Reviewer.FirstName : null,
+                        ? r.Reviewer.FirstName
+                        : null,
                     ReviewerLastName = r.Reviewer != null
-                        ? r.Reviewer.LastName : null,
+                        ? r.Reviewer.LastName
+                        : null,
 
                     CreatedAt = r.CreatedAt,
                     ReviewedAt = r.ReviewedAt
@@ -168,7 +251,7 @@ namespace api.Controllers
         [Authorize(Roles = "Admin")]
         [HttpPut("ReviewReport/{id:int}")]
         public async Task<IActionResult> ReviewReport(
-            [FromRoute] int id,
+            int id,
             [FromBody] ReviewReportDto reviewDto)
         {
             if (reviewDto.Status != "Resolved" &&
@@ -182,41 +265,43 @@ namespace api.Controllers
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(userIdClaim, out int adminId))
-            {
                 return Unauthorized();
-            }
 
             var admin = await _context.Users
-                .FirstOrDefaultAsync(u => u.UserID == adminId &&
-                                          u.AccountStatus == "Approved");
+                .AnyAsync(u =>
+                    u.UserID == adminId &&
+                    u.AccountStatus == "Approved" &&
+                    u.Role.RoleName == "Admin");
 
-            if (admin == null)
-            {
+            if (!admin)
                 return Forbid();
-            }
 
             var report = await _context.Reports
                 .FirstOrDefaultAsync(r => r.ReportID == id);
 
             if (report == null)
-            {
                 return NotFound("Report not found.");
-            }
 
             if (report.Status != "Pending")
-            {
                 return BadRequest("This report has already been reviewed.");
-            }
 
             report.Status = reviewDto.Status;
             report.ReviewedBy = adminId;
             report.ReviewedAt = DateTime.UtcNow;
 
+            var targetType = report.PostID != null
+                ? "post"
+                : "comment";
+
+            var targetId = report.PostID ?? report.CommentID;
+
             var auditLog = new AuditLog
             {
                 UserID = adminId,
                 Action = "ReportReviewed",
-                Details = $"Admin {adminId} {reviewDto.Status.ToLower()} report {report.ReportID} for post {report.PostID}."
+                Details =
+                    $"Admin {adminId} {reviewDto.Status.ToLower()} " +
+                    $"report {report.ReportID} for {targetType} {targetId}."
             };
 
             _context.AuditLogs.Add(auditLog);

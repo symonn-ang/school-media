@@ -11,8 +11,9 @@ namespace api.Models
         [Required]
         public int ReporterID { get; set; }
 
-        [Required]
-        public int PostID { get; set; }
+        public int? PostID { get; set; }
+
+        public int? CommentID { get; set; }
 
         [Required]
         [MaxLength(500)]
@@ -32,7 +33,10 @@ namespace api.Models
         public User Reporter { get; set; } = null!;
 
         [ForeignKey(nameof(PostID))]
-        public Post Post { get; set; } = null!;
+        public Post? Post { get; set; }
+
+        [ForeignKey(nameof(CommentID))]
+        public Comment? Comment { get; set; }
 
         [ForeignKey(nameof(ReviewedBy))]
         public User? Reviewer { get; set; }

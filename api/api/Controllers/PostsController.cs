@@ -17,7 +17,7 @@ namespace api.Controllers
         private readonly SocContext _context;
 
         public PostsController(SocContext context)
-        {
+        {   
             _context = context;
         }
 
@@ -173,6 +173,15 @@ namespace api.Controllers
                 return Unauthorized();
             }
 
+            var userIsApproved = await _context.Users
+                .AnyAsync(u => u.UserID == userId &&
+                               u.AccountStatus == "Approved");
+
+            if (!userIsApproved)
+            {
+                return Forbid();
+            }
+
             var post = await _context.Posts
                 .FirstOrDefaultAsync(p => p.PostID == id && !p.IsDeleted);
 
@@ -222,6 +231,15 @@ namespace api.Controllers
                 return Unauthorized();
             }
 
+            var userIsApproved = await _context.Users
+                .AnyAsync(u => u.UserID == userId &&
+                               u.AccountStatus == "Approved");
+
+            if (!userIsApproved)
+            {
+                return Forbid();
+            }
+
             var post = await _context.Posts
                 .FirstOrDefaultAsync(p => p.PostID == id);
 
@@ -239,6 +257,15 @@ namespace api.Controllers
             post.IsDeleted = true;
             post.DeletedAt = DateTime.UtcNow;
             post.DeletedBy = userId;
+
+            var auditLog = new AuditLog
+            {
+                UserID = userId,
+                Action = "PostDeleted",
+                Details = $"User {userId} deleted their own post {post.PostID}."
+            };
+
+            _context.AuditLogs.Add(auditLog);
 
             await _context.SaveChangesAsync();
 

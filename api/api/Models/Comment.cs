@@ -23,6 +23,14 @@ namespace api.Models
         public DateTime CreatedAt { get; set; }
 
         public DateTime? UpdatedAt { get; set; }
+        public bool IsDeleted { get; set; } = false;
+
+        public DateTime? DeletedAt { get; set; }
+
+        public int? DeletedBy { get; set; }
+
+        [ForeignKey(nameof(DeletedBy))]
+        public User? DeletingUser { get; set; }
 
         [ForeignKey(nameof(PostID))]
         public Post Post { get; set; } = null!;

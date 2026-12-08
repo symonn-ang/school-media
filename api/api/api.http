@@ -1,20 +1,72 @@
 @apiAddress = http://localhost:5113
 @apiAddress2 = https://localhost:7192
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI0IiwiZW1haWwiOiJzdHVkZW50M0BoY2RjLmVkdS5waCIsInJvbGUiOiJTdHVkZW50IiwiZmlyc3ROYW1lIjoiU2FyYSIsImxhc3ROYW1lIjoiQm91c3RhbnkiLCJleHAiOjE3OTY2Mjk5NTksImlzcyI6IkhDREMuU29jaWFsTWVkaWEuQVBJIiwiYXVkIjoiSENEQy5Tb2NpYWxNZWRpYS5DbGllbnQifQ.tajNZCtpThAyK0tf1Mved8fcGpNsAc2jMHJ9O1Kxoqs
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwiZW1haWwiOiJzdHVkZW50MkBoY2RjLmVkdS5waCIsInJvbGUiOiJUZWFjaGVyIiwiZmlyc3ROYW1lIjoiSmFuZSIsImxhc3ROYW1lIjoiRG9lIiwiZXhwIjoxNzk2Njk1OTExLCJpc3MiOiJIQ0RDLlNvY2lhbE1lZGlhLkFQSSIsImF1ZCI6IkhDREMuU29jaWFsTWVkaWEuQ2xpZW50In0.J7AxgRtt_UYo9hTzWALoNHSSAONG4-x9TOD-lBFPNDU
 
-@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwiZW1haWwiOiJhZG1pbjFAaGNkYy5lZHUucGgiLCJyb2xlIjoiQWRtaW4iLCJmaXJzdE5hbWUiOiJTdGV2ZSIsImxhc3ROYW1lIjoiSm9icyIsImV4cCI6MTc5NjYyOTgyNSwiaXNzIjoiSENEQy5Tb2NpYWxNZWRpYS5BUEkiLCJhdWQiOiJIQ0RDLlNvY2lhbE1lZGlhLkNsaWVudCJ9.wHUOJ5b0R_Qs0qGZ8vFVWYUVdmMIJoYGtQD0_0kwlSA
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwiZW1haWwiOiJhZG1pbjFAaGNkYy5lZHUucGgiLCJyb2xlIjoiQWRtaW4iLCJmaXJzdE5hbWUiOiJTdGV2ZSIsImxhc3ROYW1lIjoiSm9icyIsImV4cCI6MTc5NjY5MzQ3MiwiaXNzIjoiSENEQy5Tb2NpYWxNZWRpYS5BUEkiLCJhdWQiOiJIQ0RDLlNvY2lhbE1lZGlhLkNsaWVudCJ9.edSIbAEMRfvjaG_VoaZEyvjU7rYcGnZUZQeM_U6lXP8
 
 @dummyPass = MySecurePassword123!
 @dummyPass2 = eve123123 
 
+@postId = 1
+@commentId = 2
 ###
 
-POST {{apiAddress}}/api/Users/Login
+POST {{apiAddress2}}/api/Users/Login
 Content-Type: application/json
 
 {
-    "email": "student3@hcdc.edu.ph", 
+    "email": "student2@hcdc.edu.ph", 
     "password": "MySecurePassword123!"
+}
+###
+
+POST {{apiAddress2}}/api/Users/Login
+Content-Type: application/json
+
+{
+    "email": "admin1@hcdc.edu.ph", 
+    "password": "eve123123"
+}
+
+### Admin delete comment
+DELETE {{apiAddress2}}/api/Comments/AdminDeleteComment/2
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### Resolve report
+
+PUT {{apiAddress2}}/api/Reports/ReviewReport/4
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "status": "Resolved"
+}
+
+### Get all reports
+GET {{apiAddress2}}/api/Reports/GetAllReports
+Authorization: Bearer {{adminToken}}
+
+### Get pending reports
+GET {{apiAddress2}}/api/Reports/GetPendingReports
+Authorization: Bearer {{adminToken}}
+
+### Report a post
+POST {{apiAddress2}}/api/Reports/ReportPost/7
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "reason": "Trolling in chat"
+}
+
+### Report a comment
+POST {{apiAddress2}}/api/Reports/ReportComment/5
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "reason": "test audit comment."
 }
 
 ### Admin removes a post
@@ -127,9 +179,9 @@ Content-Type: application/json
 GET {{apiAddress2}}/api/SchoolEvents/GetAllEvents
 Authorization: Bearer {{token}}
 
-### Delete Notification
+### Delete atation
 
-DELETE {{apiAddress2}}/api/Notifications/DeleteNotification/2
+DELETE {{apiAddress2}}/api/Notifications/DeleteNotification/3
 Authorization: Bearer {{token}}
 
 ### Mark All As Read
@@ -139,7 +191,7 @@ Authorization: Bearer {{token}}
 
 ### Mark Notification As Read
 
-PUT {{apiAddress2}}/api/Notifications/MarkAsRead/2
+PUT {{apiAddress2}}/api/Notifications/MarkAsRead/3
 Authorization: Bearer {{token}}
 
 ### Get Unread Count
@@ -173,12 +225,12 @@ POST {{apiAddress2}}/api/Follows/FollowUser/2
 Authorization: Bearer {{token}}
 
 ### Delete like comment
-DELETE {{apiAddress2}}/api/CommentLikes/UnlikeComment/2
+DELETE {{apiAddress2}}/api/CommentLikes/UnlikeComment/4
 Authorization: Bearer {{token}}
 
 ### Like Comment
 
-POST {{apiAddress2}}/api/CommentLikes/LikeComment/2
+POST {{apiAddress2}}/api/CommentLikes/LikeComment/4
 Authorization: Bearer {{token}}
 
 ### Unlike Post
@@ -188,17 +240,17 @@ Authorization: Bearer {{token}}
 
 ### Like Post
 
-POST {{apiAddress2}}/api/Likes/LikePost/1
+POST {{apiAddress2}}/api/Likes/LikePost/6
 Authorization: Bearer {{token}}
 
 ### Delete Comment
 
-DELETE {{apiAddress2}}/api/Comments/DeleteComment/1
+DELETE {{apiAddress2}}/api/Comments/DeleteComment/2
 Authorization: Bearer {{token}}
 
 ### Edit Comment
 
-PUT {{apiAddress2}}/api/Comments/EditComment/1
+PUT {{apiAddress2}}/api/Comments/EditComment/3
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
@@ -214,17 +266,17 @@ Accept: application/json
 
 ### Add Comment
 
-POST {{apiAddress2}}/api/Comments/AddComment/1
+POST {{apiAddress2}}/api/Comments/AddComment/3
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-    "content": "test comment like hre!"
+    "content": "aaaaaawount comment"
 }
 
 ### Delete Post
 
-DELETE {{apiAddress2}}/api/Posts/DeletePost/5
+DELETE {{apiAddress2}}/api/Posts/DeletePost/7
 Authorization: Bearer {{token}}
 
 ### Edit Post
@@ -257,7 +309,7 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-    "content": "Hello test delete agaig",
+    "content": "we test comment delete",
     "imageURL": null  
 }
 

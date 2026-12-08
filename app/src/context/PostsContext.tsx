@@ -103,6 +103,7 @@ type PostsContextType = {
     toggleLike: (postId: number) => void;
     removePost: (postId: number) => void;
     addComment: (postId: number, content: string) => void;
+    removeComment: (commentId: number, postId: number) => void;
 };
 
 const PostsContext = createContext<PostsContextType | undefined>(undefined);
@@ -178,9 +179,29 @@ export function PostsProvider({ children }: { children: ReactNode }) {
         );
     };
 
+    const removeComment = (commentId: number, postId: number) => {
+        setComments(current => ({
+            ...current,
+            [postId]: (current[postId] ?? []).filter(
+                comment => comment.id !== commentId
+            ),
+        }));
+
+        setPosts(current =>
+            current.map(post =>
+                post.id === postId
+                    ? {
+                        ...post,
+                        commentsCount: Math.max(0, post.commentsCount - 1),
+                    }
+                    : post
+            )
+        );
+    };
+
     return (
         <PostsContext.Provider
-            value={{ posts, comments, addPost, toggleLike, removePost, addComment }}
+            value={{ posts, comments, addPost, toggleLike, removePost, addComment, removeComment }}
         >
             {children}
         </PostsContext.Provider>

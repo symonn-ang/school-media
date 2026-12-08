@@ -1,4 +1,5 @@
-﻿using api.Data;
+﻿
+using api.Data;
 using api.DTOs.Comments;
 using api.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -38,8 +39,10 @@ namespace api.Controllers
 
             var comments = await _context.Comments
                 .Where(c => c.PostID == postId &&
+                            !c.IsDeleted &&
                             c.User.AccountStatus == "Approved")
-                .OrderBy(c => c.CreatedAt)
+                .OrderByDescending(c => c.CreatedAt)
+                .ThenByDescending(c => c.CommentID)
                 .Select(c => new CommentResponseDto
                 {
                     CommentID = c.CommentID,
@@ -105,11 +108,35 @@ namespace api.Controllers
                 Content = createDto.Content.Trim()
             };
 
+            await using var transaction = await _context.Database
+                .BeginTransactionAsync();
+
             _context.Comments.Add(comment);
 
             post.CommentCount++;
 
             await _context.SaveChangesAsync();
+
+            // Notify the post owner, unless they commented on their own post.
+            if (post.UserID != userId)
+            {
+                var notification = new Notification
+                {
+                    RecipientID = post.UserID,
+                    ActorID = userId,
+                    NotificationType = "Commented",
+                    PostID = postId,
+                    CommentID = comment.CommentID,
+                    IsRead = false,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _context.Notifications.Add(notification);
+
+                await _context.SaveChangesAsync();
+            }
+
+            await transaction.CommitAsync();
 
             var response = new CommentResponseDto
             {
@@ -148,9 +175,19 @@ namespace api.Controllers
                 return Unauthorized();
             }
 
+            var userIsApproved = await _context.Users
+                .AnyAsync(u => u.UserID == userId &&
+                               u.AccountStatus == "Approved");
+
+            if (!userIsApproved)
+            {
+                return Forbid();
+            }
+
             var comment = await _context.Comments
                 .Include(c => c.Post)
-                .FirstOrDefaultAsync(c => c.CommentID == id);
+                .FirstOrDefaultAsync(c => c.CommentID == id &&
+                                          !c.IsDeleted);
 
             if (comment == null || comment.Post.IsDeleted)
             {
@@ -176,6 +213,7 @@ namespace api.Controllers
         }
 
         // DELETE: api/Comments/DeleteComment/1
+        // Users can delete their own comments.
         [HttpDelete("DeleteComment/{id:int}")]
         public async Task<IActionResult> DeleteComment(
             [FromRoute] int id)
@@ -188,8 +226,18 @@ namespace api.Controllers
                 return Unauthorized();
             }
 
+            var userIsApproved = await _context.Users
+                .AnyAsync(u => u.UserID == userId &&
+                               u.AccountStatus == "Approved");
+
+            if (!userIsApproved)
+            {
+                return Forbid();
+            }
+
             var comment = await _context.Comments
-                .FirstOrDefaultAsync(c => c.CommentID == id);
+                .FirstOrDefaultAsync(c => c.CommentID == id &&
+                                          !c.IsDeleted);
 
             if (comment == null)
             {
@@ -201,32 +249,68 @@ namespace api.Controllers
                 return Forbid();
             }
 
+            return await SoftDeleteComment(comment, userId);
+        }
+
+        // DELETE: api/Comments/AdminDeleteComment/1
+        // Admins can delete any comment for moderation.
+        [Authorize(Roles = "Admin")]
+        [HttpDelete("AdminDeleteComment/{id:int}")]
+        public async Task<IActionResult> AdminDeleteComment(
+            [FromRoute] int id)
+        {
+            var userIdClaim = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int adminId))
+            {
+                return Unauthorized();
+            }
+
+            var isApprovedAdmin = await _context.Users
+                .AnyAsync(u => u.UserID == adminId &&
+                               u.AccountStatus == "Approved" &&
+                               u.Role.RoleName == "Admin");
+
+            if (!isApprovedAdmin)
+            {
+                return Forbid();
+            }
+
+            var comment = await _context.Comments
+                .FirstOrDefaultAsync(c => c.CommentID == id &&
+                                          !c.IsDeleted);
+
+            if (comment == null)
+            {
+                return NotFound("Comment not found.");
+            }
+
+            return await SoftDeleteComment(comment, adminId);
+        }
+
+        // Shared soft-delete logic
+        private async Task<IActionResult> SoftDeleteComment(
+            Comment comment,
+            int deletingUserId)
+        {
             var post = await _context.Posts
                 .FirstOrDefaultAsync(p => p.PostID == comment.PostID);
 
+            comment.IsDeleted = true;
+            comment.DeletedAt = DateTime.UtcNow;
+            comment.DeletedBy = deletingUserId;
+
             if (post != null)
             {
-                post.CommentCount = Math.Max(0, post.CommentCount - 1);
+                post.CommentCount = Math.Max(
+                    0,
+                    post.CommentCount - 1
+                );
             }
 
-            // Remove likes belonging to this comment
-            var commentLikes = await _context.CommentLikes
-                .Where(cl => cl.CommentID == id)
-                .ToListAsync();
-
-            _context.CommentLikes.RemoveRange(commentLikes);
-
-            // Preserve notifications, but detach their comment reference
-            var notifications = await _context.Notifications
-                .Where(n => n.CommentID == id)
-                .ToListAsync();
-
-            foreach (var notification in notifications)
-            {
-                notification.CommentID = null;
-            }
-
-            _context.Comments.Remove(comment);
+            // Keeping comment likes, reports, and notifications.
+            // They remain useful for moderation and historical records.
 
             await _context.SaveChangesAsync();
 

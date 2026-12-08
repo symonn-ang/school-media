@@ -8,8 +8,16 @@
         public string ReporterFirstName { get; set; } = "";
         public string ReporterLastName { get; set; } = "";
 
-        public int PostID { get; set; }
+        public string TargetType { get; set; } = "";
+
+        public int? PostID { get; set; }
         public string? PostContent { get; set; }
+
+        public int? CommentID { get; set; }
+        public string? CommentContent { get; set; }
+
+        // The post containing the comment, if the target is a comment.
+        public int? RelatedPostID { get; set; }
 
         public string Reason { get; set; } = "";
         public string Status { get; set; } = "";

@@ -1,7 +1,6 @@
 ﻿using api.Data;
 using api.DTOs.Notifications;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -20,20 +19,32 @@ namespace api.Controllers
             _context = context;
         }
 
-        // GET: api/Notifications/GetMyNotifications
-        [HttpGet("GetMyNotifications")]
-        public async Task<ActionResult<List<NotificationResponseDto>>> GetMyNotifications()
+        private async Task<int?> GetApprovedUserId()
         {
             var userIdClaim = User.FindFirstValue(
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(userIdClaim, out int userId))
-            {
-                return Unauthorized();
-            }
+                return null;
+
+            var userExists = await _context.Users.AnyAsync(u =>
+                u.UserID == userId &&
+                u.AccountStatus == "Approved");
+
+            return userExists ? userId : null;
+        }
+
+        // GET: api/Notifications/GetMyNotifications
+        [HttpGet("GetMyNotifications")]
+        public async Task<ActionResult<List<NotificationResponseDto>>> GetMyNotifications()
+        {
+            var userId = await GetApprovedUserId();
+
+            if (userId == null)
+                return Forbid();
 
             var notifications = await _context.Notifications
-                .Where(n => n.RecipientID == userId)
+                .Where(n => n.RecipientID == userId.Value)
                 .OrderByDescending(n => n.CreatedAt)
                 .Select(n => new NotificationResponseDto
                 {
@@ -61,16 +72,13 @@ namespace api.Controllers
         [HttpGet("GetUnreadCount")]
         public async Task<ActionResult<int>> GetUnreadCount()
         {
-            var userIdClaim = User.FindFirstValue(
-                ClaimTypes.NameIdentifier);
+            var userId = await GetApprovedUserId();
 
-            if (!int.TryParse(userIdClaim, out int userId))
-            {
-                return Unauthorized();
-            }
+            if (userId == null)
+                return Forbid();
 
             int unreadCount = await _context.Notifications
-                .CountAsync(n => n.RecipientID == userId &&
+                .CountAsync(n => n.RecipientID == userId.Value &&
                                  !n.IsRead);
 
             return Ok(new { unreadCount });
@@ -81,23 +89,18 @@ namespace api.Controllers
         public async Task<IActionResult> MarkAsRead(
             [FromRoute] int id)
         {
-            var userIdClaim = User.FindFirstValue(
-                ClaimTypes.NameIdentifier);
+            var userId = await GetApprovedUserId();
 
-            if (!int.TryParse(userIdClaim, out int userId))
-            {
-                return Unauthorized();
-            }
+            if (userId == null)
+                return Forbid();
 
             var notification = await _context.Notifications
                 .FirstOrDefaultAsync(n =>
                     n.NotificationID == id &&
-                    n.RecipientID == userId);
+                    n.RecipientID == userId.Value);
 
             if (notification == null)
-            {
                 return NotFound("Notification not found.");
-            }
 
             notification.IsRead = true;
 
@@ -110,16 +113,13 @@ namespace api.Controllers
         [HttpPut("MarkAllAsRead")]
         public async Task<IActionResult> MarkAllAsRead()
         {
-            var userIdClaim = User.FindFirstValue(
-                ClaimTypes.NameIdentifier);
+            var userId = await GetApprovedUserId();
 
-            if (!int.TryParse(userIdClaim, out int userId))
-            {
-                return Unauthorized();
-            }
+            if (userId == null)
+                return Forbid();
 
             var unreadNotifications = await _context.Notifications
-                .Where(n => n.RecipientID == userId &&
+                .Where(n => n.RecipientID == userId.Value &&
                             !n.IsRead)
                 .ToListAsync();
 
@@ -138,23 +138,18 @@ namespace api.Controllers
         public async Task<IActionResult> DeleteNotification(
             [FromRoute] int id)
         {
-            var userIdClaim = User.FindFirstValue(
-                ClaimTypes.NameIdentifier);
+            var userId = await GetApprovedUserId();
 
-            if (!int.TryParse(userIdClaim, out int userId))
-            {
-                return Unauthorized();
-            }
+            if (userId == null)
+                return Forbid();
 
             var notification = await _context.Notifications
                 .FirstOrDefaultAsync(n =>
                     n.NotificationID == id &&
-                    n.RecipientID == userId);
+                    n.RecipientID == userId.Value);
 
             if (notification == null)
-            {
                 return NotFound("Notification not found.");
-            }
 
             _context.Notifications.Remove(notification);
 

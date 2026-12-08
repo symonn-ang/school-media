@@ -2,7 +2,6 @@
 using api.DTOs.Follows;
 using api.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -21,42 +20,51 @@ namespace api.Controllers
             _context = context;
         }
 
+        private async Task<int?> GetApprovedUserId()
+        {
+            var userIdClaim = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int userId))
+            {
+                return null;
+            }
+
+            bool isApproved = await _context.Users
+                .AnyAsync(u => u.UserID == userId &&
+                               u.AccountStatus == "Approved");
+
+            return isApproved ? userId : null;
+        }
+
         // POST: api/Follows/FollowUser/2
         [HttpPost("FollowUser/{followingId:int}")]
         public async Task<IActionResult> FollowUser(
             [FromRoute] int followingId)
         {
-            var userIdClaim = User.FindFirstValue(
-                ClaimTypes.NameIdentifier);
+            var followerId = await GetApprovedUserId();
 
-            if (!int.TryParse(userIdClaim, out int followerId))
-            {
-                return Unauthorized();
-            }
-
-            if (followerId == followingId)
-            {
-                return BadRequest("You cannot follow yourself.");
-            }
-
-            var follower = await _context.Users
-                .FirstOrDefaultAsync(u => u.UserID == followerId);
-
-            if (follower == null || follower.AccountStatus != "Approved")
+            if (followerId == null)
             {
                 return Forbid();
             }
 
-            var following = await _context.Users
-                .FirstOrDefaultAsync(u => u.UserID == followingId);
+            if (followerId.Value == followingId)
+            {
+                return BadRequest("You cannot follow yourself.");
+            }
 
-            if (following == null || following.AccountStatus != "Approved")
+            var following = await _context.Users
+                .FirstOrDefaultAsync(u => u.UserID == followingId &&
+                                          u.AccountStatus == "Approved");
+
+            if (following == null)
             {
                 return NotFound("User not found.");
             }
 
             bool alreadyFollowing = await _context.Follows
-                .AnyAsync(f => f.FollowerID == followerId &&
+                .AnyAsync(f => f.FollowerID == followerId.Value &&
                                f.FollowingID == followingId);
 
             if (alreadyFollowing)
@@ -66,15 +74,19 @@ namespace api.Controllers
 
             var follow = new Follow
             {
-                FollowerID = followerId,
+                FollowerID = followerId.Value,
                 FollowingID = followingId
             };
 
             var notification = new Notification
             {
-                ActorID = followerId,
+                ActorID = followerId.Value,
                 RecipientID = followingId,
-                NotificationType = "Followed"
+                NotificationType = "Followed",
+                PostID = null,
+                CommentID = null,
+                IsRead = false,
+                CreatedAt = DateTime.UtcNow
             };
 
             _context.Follows.Add(follow);
@@ -90,17 +102,16 @@ namespace api.Controllers
         public async Task<IActionResult> UnfollowUser(
             [FromRoute] int followingId)
         {
-            var userIdClaim = User.FindFirstValue(
-                ClaimTypes.NameIdentifier);
+            var followerId = await GetApprovedUserId();
 
-            if (!int.TryParse(userIdClaim, out int followerId))
+            if (followerId == null)
             {
-                return Unauthorized();
+                return Forbid();
             }
 
             var follow = await _context.Follows
                 .FirstOrDefaultAsync(f =>
-                    f.FollowerID == followerId &&
+                    f.FollowerID == followerId.Value &&
                     f.FollowingID == followingId);
 
             if (follow == null)
@@ -120,6 +131,13 @@ namespace api.Controllers
         public async Task<ActionResult<List<UserFollowResponseDto>>> GetFollowers(
             [FromRoute] int userId)
         {
+            var currentUserId = await GetApprovedUserId();
+
+            if (currentUserId == null)
+            {
+                return Forbid();
+            }
+
             bool userExists = await _context.Users
                 .AnyAsync(u => u.UserID == userId &&
                                u.AccountStatus == "Approved");
@@ -149,6 +167,13 @@ namespace api.Controllers
         public async Task<ActionResult<List<UserFollowResponseDto>>> GetFollowing(
             [FromRoute] int userId)
         {
+            var currentUserId = await GetApprovedUserId();
+
+            if (currentUserId == null)
+            {
+                return Forbid();
+            }
+
             bool userExists = await _context.Users
                 .AnyAsync(u => u.UserID == userId &&
                                u.AccountStatus == "Approved");

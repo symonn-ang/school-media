@@ -1,7 +1,6 @@
 ﻿using api.Data;
 using api.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -20,23 +19,31 @@ namespace api.Controllers
             _context = context;
         }
 
-        // POST: api/Likes/LikePost/1
-        [HttpPost("LikePost/{postId:int}")]
-        public async Task<IActionResult> LikePost(
-            [FromRoute] int postId)
+        private async Task<int?> GetApprovedUserId()
         {
             var userIdClaim = User.FindFirstValue(
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(userIdClaim, out int userId))
             {
-                return Unauthorized();
+                return null;
             }
 
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.UserID == userId);
+            bool isApproved = await _context.Users
+                .AnyAsync(u => u.UserID == userId &&
+                               u.AccountStatus == "Approved");
 
-            if (user == null || user.AccountStatus != "Approved")
+            return isApproved ? userId : null;
+        }
+
+        // POST: api/Likes/LikePost/1
+        [HttpPost("LikePost/{postId:int}")]
+        public async Task<IActionResult> LikePost(
+            [FromRoute] int postId)
+        {
+            var userId = await GetApprovedUserId();
+
+            if (userId == null)
             {
                 return Forbid();
             }
@@ -52,7 +59,7 @@ namespace api.Controllers
             }
 
             bool alreadyLiked = await _context.Likes
-                .AnyAsync(l => l.UserID == userId &&
+                .AnyAsync(l => l.UserID == userId.Value &&
                                l.PostID == postId);
 
             if (alreadyLiked)
@@ -62,13 +69,30 @@ namespace api.Controllers
 
             var like = new Like
             {
-                UserID = userId,
+                UserID = userId.Value,
                 PostID = postId
             };
 
             _context.Likes.Add(like);
 
             post.LikeCount++;
+
+            // Notify the post owner, but not when liking their own post.
+            if (post.UserID != userId.Value)
+            {
+                var notification = new Notification
+                {
+                    RecipientID = post.UserID,
+                    ActorID = userId.Value,
+                    NotificationType = "PostLiked",
+                    PostID = postId,
+                    CommentID = null,
+                    IsRead = false,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _context.Notifications.Add(notification);
+            }
 
             await _context.SaveChangesAsync();
 
@@ -84,12 +108,11 @@ namespace api.Controllers
         public async Task<IActionResult> UnlikePost(
             [FromRoute] int postId)
         {
-            var userIdClaim = User.FindFirstValue(
-                ClaimTypes.NameIdentifier);
+            var userId = await GetApprovedUserId();
 
-            if (!int.TryParse(userIdClaim, out int userId))
+            if (userId == null)
             {
-                return Unauthorized();
+                return Forbid();
             }
 
             var post = await _context.Posts
@@ -103,7 +126,7 @@ namespace api.Controllers
             }
 
             var like = await _context.Likes
-                .FirstOrDefaultAsync(l => l.UserID == userId &&
+                .FirstOrDefaultAsync(l => l.UserID == userId.Value &&
                                           l.PostID == postId);
 
             if (like == null)

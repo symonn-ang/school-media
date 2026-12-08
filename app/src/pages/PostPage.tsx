@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ImagePlus } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 
 import { usePosts } from "../context/PostsContext";
 import Avatar from "../components/ui/Avatar";
@@ -16,6 +16,7 @@ export default function PostPage() {
         posts,
         comments,
         addComment,
+        removeComment,
         toggleLike,
         removePost,
     } = usePosts();
@@ -23,7 +24,8 @@ export default function PostPage() {
     const [replyContent, setReplyContent] = useState("");
 
     const post = posts.find((item) => item.id === Number(postId));
-    const postComments = comments[Number(postId)] ?? [];
+    const postComments = [...(comments[Number(postId)] ?? [])]
+        .sort((a, b) => b.id - a.id);
 
     const replyTextareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -141,24 +143,38 @@ export default function PostPage() {
                         <Card key={comment.id}>
                             <article className="p-4">
                                 <div className="flex items-start gap-3">
-                                    <Avatar
-                                        name={comment.authorName}
-                                        size="lg"
-                                    />
+                                    <Avatar name={comment.authorName} size="lg" />
 
                                     <div className="flex-1 min-w-0">
-                                        <div className="flex items-center gap-x-2 min-w-0">
-                                            <span className="font-bold text-foreground truncate">
-                                                {comment.authorName}
-                                            </span>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-x-2 min-w-0">
+                                                <span className="font-bold text-foreground truncate">
+                                                    {comment.authorName}
+                                                </span>
 
-                                            <span className="text-sm text-muted whitespace-nowrap">
-                                                @{comment.username}
-                                            </span>
+                                                <span className="text-sm text-muted whitespace-nowrap">
+                                                    @{comment.username}
+                                                </span>
 
-                                            <span className="text-sm text-muted whitespace-nowrap">
-                                                · {comment.createdAt}
-                                            </span>
+                                                <span className="text-sm text-muted whitespace-nowrap">
+                                                    · {comment.createdAt}
+                                                </span>
+                                            </div>
+
+                                            {comment.isOwn && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        if (window.confirm("Delete this reply?")) {
+                                                            removeComment(comment.id, post.id);
+                                                        }
+                                                    }}
+                                                    aria-label="Delete reply"
+                                                    className="p-2 rounded-full text-muted hover:bg-neutral-100 hover:text-red-600 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+                                                >
+                                                    <Trash2 size={17} />
+                                                </button>
+                                            )}
                                         </div>
 
                                         <p className="text-foreground text-sm mt-2 whitespace-pre-wrap break-words">

@@ -1,4 +1,5 @@
-﻿using api.Models;
+﻿
+using api.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace api.Data
@@ -6,6 +7,7 @@ namespace api.Data
     public class SocContext : DbContext
     {
         public SocContext(DbContextOptions<SocContext> options) : base(options) { }
+
         public DbSet<Role> Roles { get; set; } = null!;
         public DbSet<User> Users { get; set; } = null!;
         public DbSet<AcademicProgram> AcademicPrograms { get; set; } = null!;
@@ -48,7 +50,9 @@ namespace api.Data
                 .HasIndex(f => new { f.FollowerID, f.FollowingID })
                 .IsUnique();
 
+
             // Check Constraints
+
             // Posts: must contain text or an image
             modelBuilder.Entity<Post>()
                 .ToTable(t => t.HasCheckConstraint(
@@ -70,19 +74,54 @@ namespace api.Data
                     "[AccountStatus] IN ('Pending', 'Approved', 'Rejected', 'Suspended')"
                 ));
 
-            // Reports: valid report statuses
+            // Reports: valid statuses and exactly one target
             modelBuilder.Entity<Report>()
-                .ToTable(t => t.HasCheckConstraint(
-                    "CK_Reports_Status",
-                    "[Status] IN ('Pending', 'Resolved', 'Rejected')"
-                ));
+                .ToTable("Reports", table =>
+                {
+                    table.HasCheckConstraint(
+                        "CK_Reports_Status",
+                        "[Status] IN ('Pending', 'Resolved', 'Rejected')"
+                    );
 
-            // Notifications: valid notification types
+                    table.HasCheckConstraint(
+                        "CK_Reports_ExactlyOneTarget",
+                        "(CASE WHEN [PostID] IS NOT NULL THEN 1 ELSE 0 END + " +
+                        "CASE WHEN [CommentID] IS NOT NULL THEN 1 ELSE 0 END) = 1"
+                    );
+                });
+
+            // Notifications: valid notification types and targets
             modelBuilder.Entity<Notification>()
-                .ToTable(t => t.HasCheckConstraint(
-                    "CK_Notifications_Type",
-                    "[NotificationType] IN ('PostLiked', 'Commented', 'CommentLiked', 'Followed')"
-                ));
+                .ToTable(t =>
+                {
+                    t.HasCheckConstraint(
+                        "CK_Notifications_Type",
+                        "[NotificationType] IN ('PostLiked', 'Commented', 'CommentLiked', 'Followed')"
+                    );
+
+                    t.HasCheckConstraint(
+                        "CK_Notifications_Target",
+                        """
+            (
+                [NotificationType] = 'Followed'
+                AND [PostID] IS NULL
+                AND [CommentID] IS NULL
+            )
+            OR
+            (
+                [NotificationType] = 'PostLiked'
+                AND [PostID] IS NOT NULL
+                AND [CommentID] IS NULL
+            )
+            OR
+            (
+                [NotificationType] IN ('Commented', 'CommentLiked')
+                AND [PostID] IS NOT NULL
+                AND [CommentID] IS NOT NULL
+            )
+            """
+                    );
+                });
 
             // School Events: valid event types
             modelBuilder.Entity<SchoolEvent>()
@@ -91,7 +130,9 @@ namespace api.Data
                     "[EventType] IN ('Academic', 'SchoolEvent', 'Announcement')"
                 ));
 
-            // defaults
+
+            // Defaults
+
             // Users
             modelBuilder.Entity<User>()
                 .Property(u => u.AccountStatus)
@@ -99,12 +140,12 @@ namespace api.Data
 
             modelBuilder.Entity<User>()
                 .Property(u => u.CreatedAt)
-                .HasDefaultValueSql("GETDATE()");
+                .HasDefaultValueSql("GETUTCDATE()");
 
             // Posts
             modelBuilder.Entity<Post>()
                 .Property(p => p.CreatedAt)
-                .HasDefaultValueSql("GETDATE()");
+                .HasDefaultValueSql("GETUTCDATE()");
 
             modelBuilder.Entity<Post>()
                 .Property(p => p.LikeCount)
@@ -117,7 +158,7 @@ namespace api.Data
             // Comments
             modelBuilder.Entity<Comment>()
                 .Property(c => c.CreatedAt)
-                .HasDefaultValueSql("GETDATE()");
+                .HasDefaultValueSql("GETUTCDATE()");
 
             modelBuilder.Entity<Comment>()
                 .Property(c => c.LikeCount)
@@ -126,22 +167,22 @@ namespace api.Data
             // Likes
             modelBuilder.Entity<Like>()
                 .Property(l => l.CreatedAt)
-                .HasDefaultValueSql("GETDATE()");
+                .HasDefaultValueSql("GETUTCDATE()");
 
             // Comment Likes
             modelBuilder.Entity<CommentLike>()
                 .Property(cl => cl.CreatedAt)
-                .HasDefaultValueSql("GETDATE()");
+                .HasDefaultValueSql("GETUTCDATE()");
 
             // Follows
             modelBuilder.Entity<Follow>()
                 .Property(f => f.CreatedAt)
-                .HasDefaultValueSql("GETDATE()");
+                .HasDefaultValueSql("GETUTCDATE()");
 
             // Notifications
             modelBuilder.Entity<Notification>()
                 .Property(n => n.CreatedAt)
-                .HasDefaultValueSql("GETDATE()");
+                .HasDefaultValueSql("GETUTCDATE()");
 
             modelBuilder.Entity<Notification>()
                 .Property(n => n.IsRead)
@@ -154,17 +195,17 @@ namespace api.Data
 
             modelBuilder.Entity<Report>()
                 .Property(r => r.CreatedAt)
-                .HasDefaultValueSql("GETDATE()");
+                .HasDefaultValueSql("GETUTCDATE()");
 
             // Audit Logs
             modelBuilder.Entity<AuditLog>()
                 .Property(a => a.CreatedAt)
-                .HasDefaultValueSql("GETDATE()");
+                .HasDefaultValueSql("GETUTCDATE()");
 
             // School Events
             modelBuilder.Entity<SchoolEvent>()
                 .Property(e => e.CreatedAt)
-                .HasDefaultValueSql("GETDATE()");
+                .HasDefaultValueSql("GETUTCDATE()");
 
 
             // Relationships
@@ -295,6 +336,13 @@ namespace api.Data
                 .HasForeignKey(r => r.PostID)
                 .OnDelete(DeleteBehavior.NoAction);
 
+            // Comment -> Reports (One-to-Many)
+            modelBuilder.Entity<Report>()
+                .HasOne(r => r.Comment)
+                .WithMany()
+                .HasForeignKey(r => r.CommentID)
+                .OnDelete(DeleteBehavior.NoAction);
+
             // User -> AuditLogs (Optional)
             modelBuilder.Entity<AuditLog>()
                 .HasOne(a => a.User)
@@ -309,13 +357,16 @@ namespace api.Data
                 .HasForeignKey(e => e.CreatedBy)
                 .OnDelete(DeleteBehavior.NoAction);
 
-            // seeding
+
+            // Seeding
             modelBuilder.Entity<Role>().HasData(
                 new Role { RoleID = 1, RoleName = "Admin" },
                 new Role { RoleID = 2, RoleName = "Student" },
                 new Role { RoleID = 3, RoleName = "Teacher" }
             );
 
+
+            // Post soft deletion
             modelBuilder.Entity<Post>()
                 .HasOne(p => p.DeletingUser)
                 .WithMany()
@@ -325,6 +376,18 @@ namespace api.Data
             modelBuilder.Entity<Post>()
                 .Property(p => p.IsDeleted)
                 .HasDefaultValue(false);
+
+            // Comment soft deletion
+            modelBuilder.Entity<Comment>()
+                .Property(c => c.IsDeleted)
+                .HasDefaultValue(false);
+
+            modelBuilder.Entity<Comment>()
+                .HasOne(c => c.DeletingUser)
+                .WithMany()
+                .HasForeignKey(c => c.DeletedBy)
+                .OnDelete(DeleteBehavior.NoAction);
+
         }
     }
 }

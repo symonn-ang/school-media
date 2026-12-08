@@ -1,7 +1,6 @@
 ﻿using api.Data;
 using api.Models;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
@@ -20,28 +19,38 @@ namespace api.Controllers
             _context = context;
         }
 
-        [HttpPost("LikeComment/{commentId:int}")]
-        public async Task<IActionResult> LikeComment(
-            [FromRoute] int commentId)
+        private async Task<int?> GetApprovedUserId()
         {
             var userIdClaim = User.FindFirstValue(
                 ClaimTypes.NameIdentifier);
 
             if (!int.TryParse(userIdClaim, out int userId))
             {
-                return Unauthorized();
+                return null;
             }
 
-            var user = await _context.Users
-                .FirstOrDefaultAsync(u => u.UserID == userId);
+            bool isApproved = await _context.Users
+                .AnyAsync(u => u.UserID == userId &&
+                               u.AccountStatus == "Approved");
 
-            if (user == null || user.AccountStatus != "Approved")
+            return isApproved ? userId : null;
+        }
+
+        // POST: api/CommentLikes/LikeComment/1
+        [HttpPost("LikeComment/{commentId:int}")]
+        public async Task<IActionResult> LikeComment(
+            [FromRoute] int commentId)
+        {
+            var userId = await GetApprovedUserId();
+
+            if (userId == null)
             {
                 return Forbid();
             }
 
             var comment = await _context.Comments
                 .FirstOrDefaultAsync(c => c.CommentID == commentId &&
+                    !c.IsDeleted &&
                     c.User.AccountStatus == "Approved" &&
                     c.Post.User.AccountStatus == "Approved" &&
                     !c.Post.IsDeleted);
@@ -52,7 +61,7 @@ namespace api.Controllers
             }
 
             bool alreadyLiked = await _context.CommentLikes
-                .AnyAsync(cl => cl.UserID == userId &&
+                .AnyAsync(cl => cl.UserID == userId.Value &&
                                 cl.CommentID == commentId);
 
             if (alreadyLiked)
@@ -62,13 +71,30 @@ namespace api.Controllers
 
             var commentLike = new CommentLike
             {
-                UserID = userId,
+                UserID = userId.Value,
                 CommentID = commentId
             };
 
             _context.CommentLikes.Add(commentLike);
 
             comment.LikeCount++;
+
+            // Notify the comment owner, but not when liking their own comment.
+            if (comment.UserID != userId.Value)
+            {
+                var notification = new Notification
+                {
+                    RecipientID = comment.UserID,
+                    ActorID = userId.Value,
+                    NotificationType = "CommentLiked",
+                    PostID = comment.PostID,
+                    CommentID = commentId,
+                    IsRead = false,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _context.Notifications.Add(notification);
+            }
 
             await _context.SaveChangesAsync();
 
@@ -79,20 +105,21 @@ namespace api.Controllers
             });
         }
 
+        // DELETE: api/CommentLikes/UnlikeComment/1
         [HttpDelete("UnlikeComment/{commentId:int}")]
         public async Task<IActionResult> UnlikeComment(
             [FromRoute] int commentId)
         {
-            var userIdClaim = User.FindFirstValue(
-                ClaimTypes.NameIdentifier);
+            var userId = await GetApprovedUserId();
 
-            if (!int.TryParse(userIdClaim, out int userId))
+            if (userId == null)
             {
-                return Unauthorized();
+                return Forbid();
             }
 
             var comment = await _context.Comments
                 .FirstOrDefaultAsync(c => c.CommentID == commentId &&
+                    !c.IsDeleted &&
                     !c.Post.IsDeleted &&
                     c.User.AccountStatus == "Approved" &&
                     c.Post.User.AccountStatus == "Approved");
@@ -103,7 +130,7 @@ namespace api.Controllers
             }
 
             var commentLike = await _context.CommentLikes
-                .FirstOrDefaultAsync(cl => cl.UserID == userId &&
+                .FirstOrDefaultAsync(cl => cl.UserID == userId.Value &&
                                            cl.CommentID == commentId);
 
             if (commentLike == null)
@@ -113,7 +140,10 @@ namespace api.Controllers
 
             _context.CommentLikes.Remove(commentLike);
 
-            comment.LikeCount = Math.Max(0, comment.LikeCount - 1);
+            comment.LikeCount = Math.Max(
+                0,
+                comment.LikeCount - 1
+            );
 
             await _context.SaveChangesAsync();
 

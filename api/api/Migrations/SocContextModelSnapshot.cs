@@ -59,7 +59,7 @@ namespace api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
+                        .HasDefaultValueSql("GETUTCDATE()");
 
                     b.Property<string>("Details")
                         .HasMaxLength(500)
@@ -91,7 +91,18 @@ namespace api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
+                        .HasDefaultValueSql("GETUTCDATE()");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("DeletedBy")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<int>("LikeCount")
                         .ValueGeneratedOnAdd()
@@ -108,6 +119,8 @@ namespace api.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("CommentID");
+
+                    b.HasIndex("DeletedBy");
 
                     b.HasIndex("PostID");
 
@@ -130,7 +143,7 @@ namespace api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
+                        .HasDefaultValueSql("GETUTCDATE()");
 
                     b.Property<int>("UserID")
                         .HasColumnType("int");
@@ -156,7 +169,7 @@ namespace api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
+                        .HasDefaultValueSql("GETUTCDATE()");
 
                     b.Property<int>("FollowerID")
                         .HasColumnType("int");
@@ -188,7 +201,7 @@ namespace api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
+                        .HasDefaultValueSql("GETUTCDATE()");
 
                     b.Property<int>("PostID")
                         .HasColumnType("int");
@@ -223,7 +236,7 @@ namespace api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
+                        .HasDefaultValueSql("GETUTCDATE()");
 
                     b.Property<bool>("IsRead")
                         .ValueGeneratedOnAdd()
@@ -253,6 +266,8 @@ namespace api.Migrations
 
                     b.ToTable("Notifications", t =>
                         {
+                            t.HasCheckConstraint("CK_Notifications_Target", "(\r\n    [NotificationType] = 'Followed'\r\n    AND [PostID] IS NULL\r\n    AND [CommentID] IS NULL\r\n)\r\nOR\r\n(\r\n    [NotificationType] = 'PostLiked'\r\n    AND [PostID] IS NOT NULL\r\n    AND [CommentID] IS NULL\r\n)\r\nOR\r\n(\r\n    [NotificationType] IN ('Commented', 'CommentLiked')\r\n    AND [PostID] IS NOT NULL\r\n    AND [CommentID] IS NOT NULL\r\n)");
+
                             t.HasCheckConstraint("CK_Notifications_Type", "[NotificationType] IN ('PostLiked', 'Commented', 'CommentLiked', 'Followed')");
                         });
                 });
@@ -277,7 +292,7 @@ namespace api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
+                        .HasDefaultValueSql("GETUTCDATE()");
 
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("datetime2");
@@ -325,12 +340,15 @@ namespace api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("ReportID"));
 
+                    b.Property<int?>("CommentID")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
+                        .HasDefaultValueSql("GETUTCDATE()");
 
-                    b.Property<int>("PostID")
+                    b.Property<int?>("PostID")
                         .HasColumnType("int");
 
                     b.Property<string>("Reason")
@@ -356,14 +374,18 @@ namespace api.Migrations
 
                     b.HasKey("ReportID");
 
+                    b.HasIndex("CommentID");
+
                     b.HasIndex("PostID");
 
                     b.HasIndex("ReporterID");
 
                     b.HasIndex("ReviewedBy");
 
-                    b.ToTable("Reports", t =>
+                    b.ToTable("Reports", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Reports_ExactlyOneTarget", "(CASE WHEN [PostID] IS NOT NULL THEN 1 ELSE 0 END + CASE WHEN [CommentID] IS NOT NULL THEN 1 ELSE 0 END) = 1");
+
                             t.HasCheckConstraint("CK_Reports_Status", "[Status] IN ('Pending', 'Resolved', 'Rejected')");
                         });
                 });
@@ -417,7 +439,7 @@ namespace api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
+                        .HasDefaultValueSql("GETUTCDATE()");
 
                     b.Property<int>("CreatedBy")
                         .HasColumnType("int");
@@ -468,7 +490,7 @@ namespace api.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
+                        .HasDefaultValueSql("GETUTCDATE()");
 
                     b.Property<string>("Email")
                         .IsRequired()
@@ -527,6 +549,11 @@ namespace api.Migrations
 
             modelBuilder.Entity("api.Models.Comment", b =>
                 {
+                    b.HasOne("api.Models.User", "DeletingUser")
+                        .WithMany()
+                        .HasForeignKey("DeletedBy")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("api.Models.Post", "Post")
                         .WithMany("Comments")
                         .HasForeignKey("PostID")
@@ -538,6 +565,8 @@ namespace api.Migrations
                         .HasForeignKey("UserID")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
+
+                    b.Navigation("DeletingUser");
 
                     b.Navigation("Post");
 
@@ -654,11 +683,15 @@ namespace api.Migrations
 
             modelBuilder.Entity("api.Models.Report", b =>
                 {
+                    b.HasOne("api.Models.Comment", "Comment")
+                        .WithMany()
+                        .HasForeignKey("CommentID")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("api.Models.Post", "Post")
                         .WithMany("Reports")
                         .HasForeignKey("PostID")
-                        .OnDelete(DeleteBehavior.NoAction)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("api.Models.User", "Reporter")
                         .WithMany()
@@ -670,6 +703,8 @@ namespace api.Migrations
                         .WithMany()
                         .HasForeignKey("ReviewedBy")
                         .OnDelete(DeleteBehavior.NoAction);
+
+                    b.Navigation("Comment");
 
                     b.Navigation("Post");
 
