@@ -323,17 +323,30 @@ export default function PostPage() {
                         <Card key={comment.id}>
                             <article className="p-4">
                                 <div className="flex items-start gap-3">
-                                    <Avatar
-                                        name={comment.authorName}
-                                        src={comment.avatarUrl}
-                                        size="lg"
-                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => navigate(`/profile/${comment.userId}`)}
+                                        aria-label={`View ${comment.authorName}'s profile`}
+                                        className="shrink-0 mt-1 cursor-pointer"
+                                    >
+                                        <Avatar
+                                            name={comment.authorName}
+                                            src={comment.avatarUrl}
+                                            size="lg"
+                                        />
+                                    </button>
 
                                     <div className="flex-1 min-w-0">
                                         <div className="flex items-center justify-between gap-2">
                                             <div className="flex items-center gap-x-2 min-w-0">
                                                 <span className="font-bold text-foreground truncate">
-                                                    {comment.authorName}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => navigate(`/profile/${comment.userId}`)}
+                                                        className="font-bold text-foreground truncate hover:underline cursor-pointer"
+                                                    >
+                                                        {comment.authorName}
+                                                    </button>
                                                 </span>
 
                                                 <span className="text-sm text-muted whitespace-nowrap">

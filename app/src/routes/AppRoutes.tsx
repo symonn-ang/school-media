@@ -9,6 +9,7 @@ import HomePage from "../pages/HomePage";
 import PostPage from "../pages/PostPage";
 import PlaceholderPage from "../pages/PlaceholderPage";
 import ProfilePage from "../pages/ProfilePage";
+import NotificationPage from "../pages/NotificationPage";
 
 export default function AppRoutes() {
     return (
@@ -24,7 +25,7 @@ export default function AppRoutes() {
                     <Route path="/posts/:postId" element={<PostPage />} />
                     <Route path="/explore" element={<PlaceholderPage title="Explore" />} />
                     <Route path="/for-you" element={<PlaceholderPage title="For You" />} />
-                    <Route path="/notifications" element={<PlaceholderPage title="Notifications" />} />
+                    <Route path="/notifications" element={<NotificationPage />} />
                     <Route path="/events" element={<PlaceholderPage title="School Events" />} />
                     <Route path="/profile" element={<ProfilePage />} />
                     <Route path="/profile/:userId" element={<ProfilePage />} />

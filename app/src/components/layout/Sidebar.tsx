@@ -12,6 +12,7 @@ import {
   SquarePen,
 } from "lucide-react";
 
+import { useNotifications } from "../../context/NotificationContext";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 import hcdcLogo from "../../assets/Hcdc_logo2.png";
@@ -33,6 +34,8 @@ export default function Sidebar() {
   const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const { addPost } = usePosts();
   const { user } = useAuth();
+  const { unreadCount } = useNotifications();
+  const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
 
   const handleCreatePost = async (content: string, image: File | null) => {
     await addPost(content, image);
@@ -76,7 +79,16 @@ export default function Sidebar() {
                 }`
               }
             >
-              <Icon size={21} />
+              <div className="relative shrink-0">
+                <Icon size={21} />
+
+                {name === "Notifications" && unreadCount > 0 && (
+                  <span className="absolute -top-2 -right-2 min-w-5 h-5 px-1 flex items-center justify-center rounded-full bg-brand-red text-white text-[10px] font-bold">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
+              </div>
+
               <span>{name}</span>
             </NavLink>
           ))}
@@ -129,7 +141,7 @@ export default function Sidebar() {
           </button>
 
           <button
-            onClick={handleLogout}
+            onClick={() => setIsLogoutConfirmOpen(true)}
             className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-muted hover:bg-background hover:text-foreground transition-colors cursor-pointer"
           >
             <LogOut size={21} />
@@ -143,6 +155,50 @@ export default function Sidebar() {
           onClose={() => setIsPostModalOpen(false)}
           onSubmit={handleCreatePost}
         />
+      )}
+
+      {isLogoutConfirmOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setIsLogoutConfirmOpen(false)}
+        >
+          <div
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="logout-dialog-title"
+            className="w-full max-w-sm rounded-2xl border border-border bg-surface p-6 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2
+              id="logout-dialog-title"
+              className="text-lg font-bold text-foreground"
+            >
+              Log out?
+            </h2>
+
+            <p className="mt-2 text-sm text-muted">
+              Are you sure you want to log out of HCDC Social?
+            </p>
+
+            <div className="flex justify-end gap-3 mt-6">
+              <button
+                type="button"
+                onClick={() => setIsLogoutConfirmOpen(false)}
+                className="rounded-full px-4 py-2 text-sm font-medium text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer transition-colors"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="rounded-full bg-brand-red px-4 py-2 text-sm font-medium text-white hover:bg-brand-deep-red cursor-pointer transition-colors"
+              >
+                Log out
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

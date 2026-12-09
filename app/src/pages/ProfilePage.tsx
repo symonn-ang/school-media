@@ -467,7 +467,7 @@ export default function ProfilePage() {
     };
 
     return (
-        <div className="space-y-6 bg-black/5">
+        <div className="space-y-6 bg-black/3">
 
             {/* Profile section */}
             <div
