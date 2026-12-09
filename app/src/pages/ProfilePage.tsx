@@ -37,6 +37,7 @@ export default function ProfilePage() {
 
     const {
         posts,
+        commentedPosts,
         postsLoading,
         toggleLike,
         removePost,
@@ -47,7 +48,7 @@ export default function ProfilePage() {
     const navigate = useNavigate();
     const { userId } = useParams();
 
-    const [postView, setPostView] = useState<"posts" | "liked">("posts");
+    const [postView, setPostView] = useState<"posts" | "liked" | "commented">("posts");
     const [isPostViewMenuOpen, setIsPostViewMenuOpen] = useState(false);
 
     const [profile, setProfile] = useState<PublicUserProfile | null>(null);
@@ -196,11 +197,13 @@ export default function ProfilePage() {
     const profilePosts = isOwnProfile
         ? postView === "posts"
             ? posts.filter((post) => post.userId === user.userID)
-            : posts.filter(
-                (post) =>
-                    post.isLiked &&
-                    post.userId !== user.userID
-            )
+            : postView === "liked"
+                ? posts.filter(
+                    (post) =>
+                        post.isLiked &&
+                        post.userId !== user.userID
+                )
+                : commentedPosts
         : posts.filter(
             (post) => post.userId === profile.userID
         );
@@ -604,7 +607,11 @@ export default function ProfilePage() {
                                 aria-expanded={isPostViewMenuOpen}
                                 className="flex items-center gap-2 px-4 py-0 text-xl font-bold text-foreground cursor-pointer hover:text-brand-red transition-colors"
                             >
-                                {postView === "posts" ? "Your Posts" : "Liked Posts"}
+                                {postView === "posts"
+                                    ? "Your Posts"
+                                    : postView === "liked"
+                                        ? "Liked Posts"
+                                        : "Commented Posts"}
 
                                 <ChevronDown
                                     size={20}
@@ -642,6 +649,20 @@ export default function ProfilePage() {
                                     >
                                         Liked Posts
                                     </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setPostView("commented");
+                                            setIsPostViewMenuOpen(false);
+                                        }}
+                                        className={`w-full px-4 py-2 text-left text-sm cursor-pointer transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 ${postView === "commented"
+                                            ? "font-semibold text-brand-red"
+                                            : "text-foreground"
+                                            }`}
+                                    >
+                                        Commented Posts
+                                    </button>
                                 </div>
                             )}
                         </>
@@ -662,7 +683,9 @@ export default function ProfilePage() {
                             {isOwnProfile
                                 ? postView === "posts"
                                     ? "You haven't posted anything yet."
-                                    : "You haven't liked any posts yet."
+                                    : postView === "liked"
+                                        ? "You haven't liked any posts yet."
+                                        : "You haven't commented on any posts yet."
                                 : `${profile.firstName} hasn't posted anything yet.`}
                         </p>
 

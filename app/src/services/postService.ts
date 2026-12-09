@@ -1,9 +1,15 @@
+
 import api from "./api";
 import type { PostResponse, CommentResponse } from "../types/post";
 
 const postService = {
     getAllPosts: async (): Promise<PostResponse[]> => {
         const response = await api.get<PostResponse[]>("/Posts/GetAllPosts");
+        return response.data;
+    },
+
+    getCommentedPosts: async (): Promise<PostResponse[]> => {
+        const response = await api.get<PostResponse[]>("/Posts/GetCommentedPosts");
         return response.data;
     },
 
@@ -130,7 +136,6 @@ const postService = {
     deletePost: async (id: number): Promise<void> => {
         await api.delete(`/Posts/DeletePost/${id}`);
     }
-
 };
 
 export default postService;

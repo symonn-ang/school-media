@@ -18,9 +18,9 @@ export type CommentData = {
     isOwn?: boolean;
 };
 
-
 type PostsContextType = {
     posts: PostData[];
+    commentedPosts: PostData[];
     comments: Record<number, CommentData[]>;
     postsLoading: boolean;
     postsError: string | null;
@@ -111,6 +111,7 @@ export function PostsProvider({ children }: { children: ReactNode }) {
     const { user } = useAuth();
 
     const [posts, setPosts] = useState<PostData[]>([]);
+    const [commentedPosts, setCommentedPosts] = useState<PostData[]>([]);
     const [comments, setComments] = useState<Record<number, CommentData[]>>({});
     const [postsLoading, setPostsLoading] = useState(true);
     const [postsError, setPostsError] = useState<string | null>(null);
@@ -139,6 +140,28 @@ export function PostsProvider({ children }: { children: ReactNode }) {
         loadPosts();
     }, [user?.userID]);
 
+    const loadCommentedPosts = useCallback(async () => {
+        if (!user?.userID) {
+            setCommentedPosts([]);
+            return;
+        }
+
+        try {
+            const response = await postService.getCommentedPosts();
+
+            setCommentedPosts(
+                response.map(post => mapPost(post, user.userID))
+            );
+        } catch (error) {
+            console.error("Failed to load commented posts:", error);
+            setCommentedPosts([]);
+        }
+    }, [user?.userID]);
+
+    useEffect(() => {
+        loadCommentedPosts();
+    }, [loadCommentedPosts]);
+
     // Create a post through the API
     const addPost = async (content: string, image: File | null = null) => {
         const response = await postService.createPost(content, image);
@@ -165,20 +188,24 @@ export function PostsProvider({ children }: { children: ReactNode }) {
             removeImage
         );
 
-        // Reload the updated post from the API.
         const updatedPost = await postService.getPost(postId);
+
+        const mappedPost = mapPost(updatedPost, user?.userID);
 
         setPosts(currentPosts =>
             currentPosts.map(post =>
-                post.id === postId
-                    ? mapPost(updatedPost, user?.userID)
-                    : post
+                post.id === postId ? mappedPost : post
+            )
+        );
+
+        setCommentedPosts(currentPosts =>
+            currentPosts.map(post =>
+                post.id === postId ? mappedPost : post
             )
         );
     };
 
     const toggleLike = async (postId: number) => {
-        // Prevent multiple simultaneous requests for the same post.
         if (likingPosts.current.has(postId)) return;
 
         const post = posts.find(p => p.id === postId);
@@ -190,8 +217,7 @@ export function PostsProvider({ children }: { children: ReactNode }) {
         const wasLiked = post.isLiked;
         const newIsLiked = !wasLiked;
 
-        // Update the UI immediately.
-        setPosts(currentPosts =>
+        const updatePostLike = (currentPosts: PostData[]) =>
             currentPosts.map(p =>
                 p.id === postId
                     ? {
@@ -203,17 +229,17 @@ export function PostsProvider({ children }: { children: ReactNode }) {
                         ),
                     }
                     : p
-            )
-        );
+            );
+
+        setPosts(updatePostLike);
+        setCommentedPosts(updatePostLike);
 
         try {
-            // Save the change in the database.
             const likeCount = newIsLiked
                 ? await postService.likePost(postId)
                 : await postService.unlikePost(postId);
 
-            // Synchronize with the actual count returned by the API.
-            setPosts(currentPosts =>
+            const syncLikeCount = (currentPosts: PostData[]) =>
                 currentPosts.map(p =>
                     p.id === postId
                         ? {
@@ -222,13 +248,14 @@ export function PostsProvider({ children }: { children: ReactNode }) {
                             likesCount: likeCount,
                         }
                         : p
-                )
-            );
+                );
+
+            setPosts(syncLikeCount);
+            setCommentedPosts(syncLikeCount);
         } catch (error) {
             console.error("Failed to toggle like:", error);
 
-            // Restore the previous state if the request fails.
-            setPosts(currentPosts =>
+            const restoreLike = (currentPosts: PostData[]) =>
                 currentPosts.map(p =>
                     p.id === postId
                         ? {
@@ -237,8 +264,10 @@ export function PostsProvider({ children }: { children: ReactNode }) {
                             likesCount: post.likesCount,
                         }
                         : p
-                )
-            );
+                );
+
+            setPosts(restoreLike);
+            setCommentedPosts(restoreLike);
         } finally {
             likingPosts.current.delete(postId);
         }
@@ -260,7 +289,6 @@ export function PostsProvider({ children }: { children: ReactNode }) {
         const wasLiked = comment.isLiked;
         const newIsLiked = !wasLiked;
 
-        // Update the UI immediately.
         setComments(currentComments => ({
             ...currentComments,
             [postId]: (currentComments[postId] ?? []).map(c =>
@@ -278,12 +306,10 @@ export function PostsProvider({ children }: { children: ReactNode }) {
         }));
 
         try {
-            // Save the change in the database.
             const likeCount = newIsLiked
                 ? await postService.likeComment(commentId)
                 : await postService.unlikeComment(commentId);
 
-            // Synchronize with the actual count from the API.
             setComments(currentComments => ({
                 ...currentComments,
                 [postId]: (currentComments[postId] ?? []).map(c =>
@@ -299,7 +325,6 @@ export function PostsProvider({ children }: { children: ReactNode }) {
         } catch (error) {
             console.error("Failed to toggle comment like:", error);
 
-            // Restore the previous state if the request fails.
             setComments(currentComments => ({
                 ...currentComments,
                 [postId]: (currentComments[postId] ?? []).map(c =>
@@ -325,6 +350,10 @@ export function PostsProvider({ children }: { children: ReactNode }) {
             currentPosts.filter(post => post.id !== postId)
         );
 
+        setCommentedPosts(currentPosts =>
+            currentPosts.filter(post => post.id !== postId)
+        );
+
         setComments(currentComments => {
             const updatedComments = { ...currentComments };
             delete updatedComments[postId];
@@ -340,7 +369,6 @@ export function PostsProvider({ children }: { children: ReactNode }) {
     const reportComment = async (commentId: number, reason: string) => {
         await postService.reportComment(commentId, reason);
     };
-
 
     // Load comments for a specific post
     const loadComments = useCallback(async (postId: number) => {
@@ -358,7 +386,6 @@ export function PostsProvider({ children }: { children: ReactNode }) {
             throw error;
         }
     }, [user?.userID]);
-
 
     // Create a comment through the API
     const addComment = async (postId: number, content: string) => {
@@ -381,6 +408,8 @@ export function PostsProvider({ children }: { children: ReactNode }) {
                     : post
             )
         );
+
+        await loadCommentedPosts();
     };
 
     const editComment = async (
@@ -421,12 +450,15 @@ export function PostsProvider({ children }: { children: ReactNode }) {
                     : post
             )
         );
+
+        await loadCommentedPosts();
     };
 
     return (
         <PostsContext.Provider
             value={{
                 posts,
+                commentedPosts,
                 comments,
                 postsLoading,
                 postsError,

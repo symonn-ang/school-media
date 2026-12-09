@@ -102,6 +102,54 @@ namespace api.Controllers
             return Ok(posts);
         }
 
+        [HttpGet("GetCommentedPosts")]
+        public async Task<ActionResult<IEnumerable<PostResponseDto>>> GetCommentedPosts()
+        {
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(userIdClaim, out int userId))
+                return Unauthorized();
+
+            var currentUser = await _context.Users
+                .FirstOrDefaultAsync(u => u.UserID == userId);
+
+            if (currentUser == null || currentUser.AccountStatus != "Approved")
+                return Forbid();
+
+            var posts = await _context.Posts
+                .Where(p =>
+                    !p.IsDeleted &&
+                    p.User.AccountStatus == "Approved" &&
+                    p.Comments.Any(c =>
+                        !c.IsDeleted &&
+                        c.UserID == userId
+                    )
+                )
+                .OrderByDescending(p => p.CreatedAt)
+                .Select(p => new PostResponseDto
+                {
+                    PostID = p.PostID,
+                    UserID = p.UserID,
+                    FirstName = p.User.FirstName,
+                    LastName = p.User.LastName,
+                    Email = p.User.Email,
+                    ProfilePicture = p.User.ProfilePicture,
+                    Content = p.Content,
+                    ImageURL = p.ImageURL,
+                    LikeCount = p.LikeCount,
+                    CommentCount = p.CommentCount,
+                    IsLiked = _context.Likes.Any(l =>
+                        l.PostID == p.PostID &&
+                        l.UserID == userId
+                    ),
+                    CreatedAt = p.CreatedAt,
+                    UpdatedAt = p.UpdatedAt
+                })
+                .ToListAsync();
+
+            return Ok(posts);
+        }
+
         // GET: api/Posts/GetPost/1
         [HttpGet("GetPost/{id:int}")]
         public async Task<ActionResult<PostResponseDto>> GetPost(
