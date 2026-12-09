@@ -14,6 +14,7 @@ export default function RegisterPage() {
     const [lastName, setLastName] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
+    const [confirmPassword, setConfirmPassword] = useState("");
     const [roleName, setRoleName] = useState<"Student" | "Teacher">("Student");
 
     const [error, setError] = useState("");
@@ -36,6 +37,11 @@ export default function RegisterPage() {
 
         if (password.length < 8) {
             setError("Your password must be at least 8 characters long.");
+            return;
+        }
+
+        if (password !== confirmPassword) {
+            setError("Passwords do not match.");
             return;
         }
 
@@ -176,6 +182,18 @@ export default function RegisterPage() {
                             onChange={(e) => setPassword(e.target.value)}
                             autoComplete="new-password"
                             minLength={8}
+                            maxLength={128}
+                            required
+                        />
+
+                        <Input
+                            id="confirmPassword"
+                            label="Confirm Password"
+                            type="password"
+                            placeholder="Re-enter your password"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            autoComplete="new-password"
                             maxLength={128}
                             required
                         />

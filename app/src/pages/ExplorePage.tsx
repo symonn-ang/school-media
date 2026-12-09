@@ -282,7 +282,7 @@ export default function ExplorePage() {
                                 className="mx-auto text-muted mb-3"
                             />
                             <p className="text-sm text-muted mt-1">
-                                Enter keywords to find users.
+                                Enter keywords to find users or posts.
                             </p>
                         </div>
                     ) : isSearching ? (
@@ -321,7 +321,7 @@ export default function ExplorePage() {
                                             onClick={() =>
                                                 handleOpenProfile(searchUser.userID)
                                             }
-                                            className="shrink-0"
+                                            className="shrink-0 cursor-pointer"
                                             aria-label={`View ${fullName}'s profile`}
                                         >
                                             <Avatar

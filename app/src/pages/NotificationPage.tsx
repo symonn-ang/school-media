@@ -244,7 +244,7 @@ export default function NotificationPage() {
                     type="button"
                     onClick={handleMarkAllAsRead}
                     disabled={unreadCount === 0 || isMarkingAll}
-                    className="flex items-center gap-2 text-sm font-medium text-brand-red hover:text-brand-deep-red disabled:text-muted disabled:cursor-not-allowed cursor-pointer transition-colors"
+                    className="flex items-center gap-2 text-sm font-medium leading-tight hover:text-brand-red disabled:text-muted disabled:cursor-not-allowed cursor-pointer transition-colors"
                 >
                     <CheckCheck size={17} />
                     <span>

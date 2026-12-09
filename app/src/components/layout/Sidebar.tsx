@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import {
   House,
   Compass,
@@ -53,7 +53,11 @@ export default function Sidebar() {
     <>
       <aside className="hidden md:flex flex-col h-screen sticky top-0 border-r border-border bg-surface p-4">
         {/* Branding */}
-        <div className="flex items-center gap-3 px-2 py-4 mb-6">
+        <Link
+          to="/"
+          aria-label="Go to Home"
+          className="flex items-center gap-3 px-2 py-4 mb-6 rounded-xl hover:bg-background transition-colors cursor-pointer"
+        >
           <img
             src={hcdcLogo}
             alt="Holy Cross of Davao College"
@@ -63,7 +67,7 @@ export default function Sidebar() {
             <h1 className="font-bold text-lg leading-tight">HCDC Social</h1>
             <p className="text-xs text-muted">Campus Community</p>
           </div>
-        </div>
+        </Link>
 
         {/* Navigation */}
         <nav className="flex-1 space-y-2">

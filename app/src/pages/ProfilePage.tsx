@@ -4,7 +4,7 @@ import {
     type FormEvent,
     type ChangeEvent,
 } from "react";
-import { Camera, Pencil, Users, ChevronDown } from "lucide-react";
+import { Camera, Pencil, Users, ChevronDown, LogOut } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
@@ -33,7 +33,7 @@ import type { PostData } from "../features/posts/Post";
 type FollowListType = "followers" | "following";
 
 export default function ProfilePage() {
-    const { user, updateUser } = useAuth();
+    const { user, updateUser, logout } = useAuth();
 
     const {
         posts,
@@ -84,6 +84,7 @@ export default function ProfilePage() {
 
     const [followList, setFollowList] = useState<UserFollow[]>([]);
     const [isLoadingFollowList, setIsLoadingFollowList] = useState(false);
+    const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
 
     const isOwnProfile =
         !!profile && !!user && profile.userID === user.userID;
@@ -439,6 +440,11 @@ export default function ProfilePage() {
         removePost(postId);
     };
 
+    const handleLogout = () => {
+        logout();
+        navigate("/login", { replace: true });
+    };
+
     const handleReport = async (postId: number, reason: string) => {
         try {
             await reportPost(postId, reason);
@@ -596,80 +602,93 @@ export default function ProfilePage() {
 
             {/* Profile posts */}
             <section className="space-y-4">
-                <div className="relative inline-block">
-                    {isOwnProfile ? (
-                        <>
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    setIsPostViewMenuOpen((current) => !current)
-                                }
-                                aria-expanded={isPostViewMenuOpen}
-                                className="flex items-center gap-2 px-4 py-0 text-xl font-bold text-foreground cursor-pointer hover:text-brand-red transition-colors"
-                            >
-                                {postView === "posts"
-                                    ? "Your Posts"
-                                    : postView === "liked"
-                                        ? "Liked Posts"
-                                        : "Commented Posts"}
+                <div className="flex items-center justify-between px-4">
+                    <div className="relative inline-block">
+                        {isOwnProfile ? (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setIsPostViewMenuOpen((current) => !current)
+                                    }
+                                    aria-expanded={isPostViewMenuOpen}
+                                    className="flex items-center gap-2 py-0 text-xl font-bold text-foreground cursor-pointer hover:text-brand-red transition-colors"
+                                >
+                                    {postView === "posts"
+                                        ? "Your Posts"
+                                        : postView === "liked"
+                                            ? "Liked Posts"
+                                            : "Commented Posts"}
 
-                                <ChevronDown
-                                    size={20}
-                                    className={`transition-transform ${isPostViewMenuOpen ? "rotate-180" : ""
-                                        }`}
-                                />
-                            </button>
-
-                            {isPostViewMenuOpen && (
-                                <div className="absolute left-4 top-full z-20 mt-2 w-44 rounded-xl border border-border bg-surface shadow-lg py-1">
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setPostView("posts");
-                                            setIsPostViewMenuOpen(false);
-                                        }}
-                                        className={`w-full px-4 py-2 text-left text-sm cursor-pointer transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 ${postView === "posts"
-                                            ? "font-semibold text-brand-red"
-                                            : "text-foreground"
+                                    <ChevronDown
+                                        size={20}
+                                        className={`transition-transform ${isPostViewMenuOpen ? "rotate-180" : ""
                                             }`}
-                                    >
-                                        Your Posts
-                                    </button>
+                                    />
+                                </button>
 
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setPostView("liked");
-                                            setIsPostViewMenuOpen(false);
-                                        }}
-                                        className={`w-full px-4 py-2 text-left text-sm cursor-pointer transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 ${postView === "liked"
-                                            ? "font-semibold text-brand-red"
-                                            : "text-foreground"
-                                            }`}
-                                    >
-                                        Liked Posts
-                                    </button>
+                                {isPostViewMenuOpen && (
+                                    <div className="absolute left-4 top-full z-20 mt-2 w-44 rounded-xl border border-border bg-surface shadow-lg py-0">
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setPostView("posts");
+                                                setIsPostViewMenuOpen(false);
+                                            }}
+                                            className={`w-full px-4 py-2 text-left text-sm cursor-pointer transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 ${postView === "posts"
+                                                ? "font-semibold text-brand-red"
+                                                : "text-foreground"
+                                                }`}
+                                        >
+                                            Your Posts
+                                        </button>
 
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            setPostView("commented");
-                                            setIsPostViewMenuOpen(false);
-                                        }}
-                                        className={`w-full px-4 py-2 text-left text-sm cursor-pointer transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 ${postView === "commented"
-                                            ? "font-semibold text-brand-red"
-                                            : "text-foreground"
-                                            }`}
-                                    >
-                                        Commented Posts
-                                    </button>
-                                </div>
-                            )}
-                        </>
-                    ) : (
-                        <h2 className="px-4 py-0 text-xl font-bold text-foreground">
-                            {profile.firstName}'s Posts
-                        </h2>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setPostView("liked");
+                                                setIsPostViewMenuOpen(false);
+                                            }}
+                                            className={`w-full px-4 py-2 text-left text-sm cursor-pointer transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 ${postView === "liked"
+                                                ? "font-semibold text-brand-red"
+                                                : "text-foreground"
+                                                }`}
+                                        >
+                                            Liked Posts
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setPostView("commented");
+                                                setIsPostViewMenuOpen(false);
+                                            }}
+                                            className={`w-full px-4 py-2 text-left text-sm cursor-pointer transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 ${postView === "commented"
+                                                ? "font-semibold text-brand-red"
+                                                : "text-foreground"
+                                                }`}
+                                        >
+                                            Commented Posts
+                                        </button>
+                                    </div>
+                                )}
+                            </>
+                        ) : (
+                            <h2 className="py-0 text-xl font-bold text-foreground">
+                                {profile.firstName}'s Posts
+                            </h2>
+                        )}
+                    </div>
+
+                    {isOwnProfile && (
+                        <button
+                            type="button"
+                            onClick={() => setIsLogoutConfirmOpen(true)}
+                            className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-muted hover:bg-red-200/10 hover:text-red-500 transition-colors cursor-pointer"
+                        >
+                            <span>Log out</span>
+                            <LogOut size={17} />
+                        </button>
                     )}
                 </div>
 
@@ -951,6 +970,50 @@ export default function ProfilePage() {
                     )}
                 </div>
             </Modal>
+
+            {isLogoutConfirmOpen && (
+                <div
+                    className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4"
+                    onClick={() => setIsLogoutConfirmOpen(false)}
+                >
+                    <div
+                        role="alertdialog"
+                        aria-modal="true"
+                        aria-labelledby="profile-logout-dialog-title"
+                        className="w-full max-w-sm rounded-2xl border border-border bg-surface p-6 shadow-xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <h2
+                            id="profile-logout-dialog-title"
+                            className="text-lg font-bold text-foreground"
+                        >
+                            Log out?
+                        </h2>
+
+                        <p className="mt-2 text-sm text-muted">
+                            Are you sure you want to log out of HCDC Social?
+                        </p>
+
+                        <div className="flex justify-end gap-3 mt-6">
+                            <button
+                                type="button"
+                                onClick={() => setIsLogoutConfirmOpen(false)}
+                                className="rounded-full px-4 py-2 text-sm font-medium text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer transition-colors"
+                            >
+                                Cancel
+                            </button>
+
+                            <button
+                                type="button"
+                                onClick={handleLogout}
+                                className="rounded-full bg-brand-red px-4 py-2 text-sm font-medium text-white hover:bg-brand-deep-red cursor-pointer"
+                            >
+                                Log out
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             {/* Edit post modal */}
             {editingPost && (
