@@ -32,6 +32,25 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         refreshUnreadCount();
+
+        const intervalId = window.setInterval(() => {
+            if (document.visibilityState === "visible") {
+                refreshUnreadCount();
+            }
+        }, 30000);
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === "visible") {
+                refreshUnreadCount();
+            }
+        };
+
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+
+        return () => {
+            window.clearInterval(intervalId);
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
+        };
     }, [refreshUnreadCount]);
 
     return (

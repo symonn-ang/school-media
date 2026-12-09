@@ -25,25 +25,58 @@ export default function NotificationPage() {
     const [isMarkingAll, setIsMarkingAll] = useState(false);
     const [visibleCount, setVisibleCount] = useState(5);
 
-    const loadNotifications = useCallback(async () => {
+
+    const loadNotifications = useCallback(async (showLoading = true) => {
         try {
-            setError(null);
-            setIsLoading(true);
+            if (showLoading) {
+                setError(null);
+                setIsLoading(true);
+            }
 
             const data = await notificationService.getMyNotifications();
 
             setNotifications(data);
         } catch (error) {
             console.error("Failed to load notifications:", error);
-            setError("Unable to load notifications. Please try again.");
+
+            // Only show the error message for initial loads or manual retries.
+            if (showLoading) {
+                setError("Unable to load notifications. Please try again.");
+            }
         } finally {
-            setIsLoading(false);
+            if (showLoading) {
+                setIsLoading(false);
+            }
         }
     }, []);
+
 
     useEffect(() => {
         loadNotifications();
     }, [loadNotifications]);
+
+
+    useEffect(() => {
+        const intervalId = window.setInterval(() => {
+            if (document.visibilityState === "visible") {
+                loadNotifications(false);
+            }
+        }, 30000);
+
+        const handleVisibilityChange = () => {
+            if (document.visibilityState === "visible") {
+                loadNotifications(false);
+            }
+        };
+
+        document.addEventListener("visibilitychange", handleVisibilityChange);
+
+        return () => {
+            window.clearInterval(intervalId);
+            document.removeEventListener("visibilitychange", handleVisibilityChange);
+        };
+    }, [loadNotifications]);
+
 
     const unreadCount = notifications.filter(
         notification => !notification.isRead
@@ -103,6 +136,10 @@ export default function NotificationPage() {
             timeStyle: "short",
             timeZone: "Asia/Manila"
         });
+    };
+
+    const handleActorClick = (actorID: number) => {
+        navigate(`/profile/${actorID}`);
     };
 
     const handleNotificationClick = async (
@@ -262,61 +299,84 @@ export default function NotificationPage() {
                     {visibleNotifications.map(notification => (
                         <Card
                             key={notification.notificationID}
-                            className={`transition-colors ${!notification.isRead
+                            onClick={() => handleNotificationClick(notification)}
+                            className={`transition-colors cursor-pointer hover:bg-neutral-100 dark:hover:bg-neutral-800 ${!notification.isRead
                                 ? "bg-brand-red/5 border-brand-red/20"
                                 : ""
                                 }`}
                         >
-                            <div className="flex items-center gap-3 p-4">
-                                {/* Clickable notification content */}
+
+                            <div className="flex items-center gap-3 p-4 hover:bg-neutral-100 dark:hover:bg-neutral-800">
+                                {/* Clickable profile picture */}
                                 <button
                                     type="button"
-                                    onClick={() => handleNotificationClick(notification)}
-                                    className="flex flex-1 min-w-0 items-center gap-3 text-left cursor-pointer"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleActorClick(notification.actorID);
+                                    }}
+                                    aria-label={`View ${notification.actorFirstName} ${notification.actorLastName}'s profile`}
+                                    className="shrink-0 cursor-pointer"
                                 >
                                     <Avatar
                                         name={`${notification.actorFirstName} ${notification.actorLastName}`}
                                         src={notification.actorProfilePicture}
                                         size="lg"
                                     />
-
-                                    <div className="flex-1 min-w-0">
-                                        <p className="text-sm text-foreground">
-                                            <span className="font-bold">
-                                                {notification.actorFirstName}{" "}
-                                                {notification.actorLastName}
-                                            </span>{" "}
-                                            {getNotificationMessage(notification)}
-                                        </p>
-
-                                        <p className="text-xs text-muted mt-1">
-                                            {formatDate(notification.createdAt)}
-                                        </p>
-                                    </div>
-
-                                    <div className="shrink-0 text-brand-red">
-                                        {getNotificationIcon(notification)}
-                                    </div>
-
-                                    {!notification.isRead && (
-                                        <span
-                                            className="w-2.5 h-2.5 rounded-full bg-brand-red shrink-0"
-                                            aria-label="Unread"
-                                        />
-                                    )}
                                 </button>
+
+                                {/* Notification text */}
+                                <div className="flex-1 min-w-0">
+                                    <p className="text-sm text-foreground">
+                                        {/* Clickable actor name */}
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleActorClick(notification.actorID);
+                                            }}
+                                            className="font-bold hover:underline cursor-pointer"
+                                        >
+                                            {notification.actorFirstName}{" "}
+                                            {notification.actorLastName}
+                                        </button>{" "}
+
+                                        <span>
+                                            {getNotificationMessage(notification)}
+                                        </span>
+                                    </p>
+
+                                    <p className="text-xs text-muted mt-1">
+                                        {formatDate(notification.createdAt)}
+                                    </p>
+                                </div>
+
+                                {/* Notification icon */}
+                                <div className="shrink-0 text-brand-red">
+                                    {getNotificationIcon(notification)}
+                                </div>
+
+                                {!notification.isRead && (
+                                    <span
+                                        className="w-2.5 h-2.5 rounded-full bg-brand-red shrink-0"
+                                        aria-label="Unread"
+                                    />
+                                )}
 
                                 {/* Delete notification */}
                                 <button
                                     type="button"
                                     aria-label="Delete notification"
                                     title="Delete notification"
-                                    onClick={() => handleDelete(notification.notificationID)}
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleDelete(notification.notificationID);
+                                    }}
                                     className="shrink-0 rounded-full p-2 text-muted hover:bg-background hover:text-brand-red transition-colors cursor-pointer"
                                 >
                                     <Trash2 size={17} />
                                 </button>
                             </div>
+
                         </Card>
                     ))}
                     {visibleCount < notifications.length && (
