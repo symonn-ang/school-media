@@ -1,6 +1,6 @@
 @apiAddress = http://localhost:5113
 @apiAddress2 = https://localhost:7192
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50QGhjZGMuZWR1LnBoIiwicm9sZSI6IlN0dWRlbnQiLCJmaXJzdE5hbWUiOiJKb2huIiwibGFzdE5hbWUiOiJEb2UiLCJleHAiOjE3OTY3ODEwNDEsImlzcyI6IkhDREMuU29jaWFsTWVkaWEuQVBJIiwiYXVkIjoiSENEQy5Tb2NpYWxNZWRpYS5DbGllbnQifQ.U1QPtENWP6APe4brG2niPjytX0XjtYN77YskUoKfYp4
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50QGhjZGMuZWR1LnBoIiwicm9sZSI6IlN0dWRlbnQiLCJmaXJzdE5hbWUiOiJKb2huIiwibGFzdE5hbWUiOiJEb2UiLCJleHAiOjE3OTY4MTQ2MTcsImlzcyI6IkhDREMuU29jaWFsTWVkaWEuQVBJIiwiYXVkIjoiSENEQy5Tb2NpYWxNZWRpYS5DbGllbnQifQ.SxLGIBDTVlh1Pj1uuTnllXrk7xkqddFOFavbt_VOgMc
 
 @adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwiZW1haWwiOiJhZG1pbjFAaGNkYy5lZHUucGgiLCJyb2xlIjoiQWRtaW4iLCJmaXJzdE5hbWUiOiJTdGV2ZSIsImxhc3ROYW1lIjoiSm9icyIsImV4cCI6MTc5NjY5MzQ3MiwiaXNzIjoiSENEQy5Tb2NpYWxNZWRpYS5BUEkiLCJhdWQiOiJIQ0RDLlNvY2lhbE1lZGlhLkNsaWVudCJ9.edSIbAEMRfvjaG_VoaZEyvjU7rYcGnZUZQeM_U6lXP8
 
@@ -27,6 +27,28 @@ Content-Type: application/json
     "email": "admin1@hcdc.edu.ph", 
     "password": "eve123123"
 }
+
+### for u posts
+GET {{apiAddress2}}/api/Posts/GetForYouPosts
+Authorization: Bearer {{token}}
+
+
+### Search posts
+GET {{apiAddress2}}/api/Posts/SearchPosts?query=gr
+Authorization: Bearer {{token}}
+
+### Search with multiple keywords
+GET {{apiAddress2}}/api/Posts/SearchPosts?query=campus%
+Authorization: Bearer {{token}}
+
+### Empty search
+GET {{apiAddress2}}/api/Posts/SearchPosts?query=
+Authorization: Bearer {{token}}
+
+### search
+GET {{apiAddress2}}/api/Users/Search?query=david
+Authorization: Bearer {{token}}
+Accept: application/json
 
 ### Admin delete comment
 DELETE {{apiAddress2}}/api/Comments/AdminDeleteComment/2

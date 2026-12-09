@@ -102,6 +102,153 @@ namespace api.Controllers
             return Ok(posts);
         }
 
+
+        // GET: api/Posts/GetForYouPosts
+        [HttpGet("GetForYouPosts")]
+        public async Task<ActionResult<List<PostResponseDto>>> GetForYouPosts()
+        {
+            var userIdClaim = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int userId))
+                return Unauthorized();
+
+            var currentUser = await _context.Users
+                .Where(u => u.UserID == userId &&
+                            u.AccountStatus == "Approved")
+                .Select(u => new
+                {
+                    u.PreferredProgramID
+                })
+                .FirstOrDefaultAsync();
+
+            if (currentUser == null)
+                return Forbid();
+
+            var posts = await _context.Posts
+                .Where(p =>
+                    !p.IsDeleted &&
+                    p.User.AccountStatus == "Approved" &&
+                    (
+                        // Include the current user's own posts.
+                        p.UserID == userId ||
+
+                        // Include posts from users they follow.
+                        _context.Follows.Any(f =>
+                            f.FollowerID == userId &&
+                            f.FollowingID == p.UserID) ||
+
+                        // Include posts from users in the same academic program.
+                        (currentUser.PreferredProgramID.HasValue &&
+                         p.User.PreferredProgramID ==
+                            currentUser.PreferredProgramID)
+                    )
+                )
+                .OrderByDescending(p => p.CreatedAt)
+                .Select(p => new PostResponseDto
+                {
+                    PostID = p.PostID,
+                    UserID = p.UserID,
+
+                    FirstName = p.User.FirstName,
+                    LastName = p.User.LastName,
+                    Email = p.User.Email,
+                    ProfilePicture = p.User.ProfilePicture,
+
+                    Content = p.Content,
+                    ImageURL = p.ImageURL,
+
+                    LikeCount = p.LikeCount,
+                    CommentCount = p.CommentCount,
+
+                    IsLiked = _context.Likes.Any(l =>
+                        l.PostID == p.PostID &&
+                        l.UserID == userId),
+
+                    CreatedAt = p.CreatedAt,
+                    UpdatedAt = p.UpdatedAt
+                })
+                .ToListAsync();
+
+            return Ok(posts);
+        }
+
+
+
+        // GET: api/Posts/SearchPosts?query=keyword
+        [HttpGet("SearchPosts")]
+        public async Task<ActionResult<List<PostResponseDto>>> SearchPosts(
+            [FromQuery] string? query)
+        {
+            var userIdClaim = User.FindFirstValue(
+                ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int userId))
+                return Unauthorized();
+
+            var userIsApproved = await _context.Users
+                .AnyAsync(u => u.UserID == userId &&
+                               u.AccountStatus == "Approved");
+
+            if (!userIsApproved)
+                return Forbid();
+
+            if (string.IsNullOrWhiteSpace(query))
+                return BadRequest("Search query cannot be empty.");
+
+            // Split the search query into individual keywords.
+            var keywords = query
+                .Trim()
+                .Split(' ', StringSplitOptions.RemoveEmptyEntries);
+
+            var postsQuery = _context.Posts
+                .Where(p =>
+                    !p.IsDeleted &&
+                    p.User.AccountStatus == "Approved" &&
+                    p.Content != null);
+
+            // Every keyword must appear somewhere in the post content.
+            foreach (var keyword in keywords)
+            {
+                var searchKeyword = keyword;
+
+                postsQuery = postsQuery.Where(p =>
+                    EF.Functions.Like(
+                        p.Content!,
+                        $"%{searchKeyword}%"));
+            }
+
+            var posts = await postsQuery
+                .OrderByDescending(p => p.CreatedAt)
+                .Select(p => new PostResponseDto
+                {
+                    PostID = p.PostID,
+                    UserID = p.UserID,
+
+                    FirstName = p.User.FirstName,
+                    LastName = p.User.LastName,
+                    Email = p.User.Email,
+                    ProfilePicture = p.User.ProfilePicture,
+
+                    Content = p.Content,
+                    ImageURL = p.ImageURL,
+
+                    LikeCount = p.LikeCount,
+                    CommentCount = p.CommentCount,
+
+                    IsLiked = _context.Likes.Any(l =>
+                        l.PostID == p.PostID &&
+                        l.UserID == userId),
+
+                    CreatedAt = p.CreatedAt,
+                    UpdatedAt = p.UpdatedAt
+                })
+                .ToListAsync();
+
+            return Ok(posts);
+        }
+
+
         [HttpGet("GetCommentedPosts")]
         public async Task<ActionResult<IEnumerable<PostResponseDto>>> GetCommentedPosts()
         {

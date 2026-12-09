@@ -3,7 +3,7 @@ export type PostResponse = {
     userID: number;
     firstName: string;
     lastName: string;
-    email: string; // Add this
+    email: string;
     profilePicture: string | null;
     content: string | null;
     imageURL: string | null;

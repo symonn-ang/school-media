@@ -29,6 +29,16 @@ export type PublicUserProfile = {
     isFollowing: boolean;
 };
 
+export type UserSearchResult = {
+    userID: number;
+    email: string;
+    firstName: string;
+    lastName: string;
+    profilePicture: string | null;
+    roleName: string;
+    isFollowing: boolean;
+};
+
 const userService = {
     getMe: async (): Promise<User> => {
         const response = await api.get<User>("/Users/Me");
@@ -66,6 +76,15 @@ const userService = {
 
         return response.data;
     },
+
+    searchUsers: async (query: string): Promise<UserSearchResult[]> => {
+        const response = await api.get<UserSearchResult[]>("/Users/Search", {
+            params: { query },
+        });
+
+        return response.data;
+    },
+    
 };
 
 export default userService;

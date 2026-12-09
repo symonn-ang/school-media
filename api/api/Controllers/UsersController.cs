@@ -131,6 +131,57 @@ namespace api.Controllers
             return Ok(profile);
         }
 
+
+        [Authorize]
+        [HttpGet("Search")]
+        public async Task<ActionResult<List<UserSearchResponseDto>>> SearchUsers(
+            [FromQuery] string? query)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int currentUserId))
+            {
+                return Unauthorized();
+            }
+
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                return Ok(new List<UserSearchResponseDto>());
+            }
+
+            query = query.Trim();
+
+            var users = await _context.Users
+                .Where(u =>
+                    u.AccountStatus == "Approved" &&
+                    u.UserID != currentUserId &&
+                    (
+                        u.FirstName.Contains(query) ||
+                        u.LastName.Contains(query) ||
+                        (u.FirstName + " " + u.LastName).Contains(query)
+                    ))
+                .OrderBy(u => u.FirstName)
+                .ThenBy(u => u.LastName)
+                .Take(20)
+                .Select(u => new UserSearchResponseDto
+                {
+                    UserID = u.UserID,
+                    Email = u.Email,
+                    FirstName = u.FirstName,
+                    LastName = u.LastName,
+                    ProfilePicture = u.ProfilePicture,
+                    RoleName = u.Role.RoleName,
+
+                    IsFollowing = _context.Follows.Any(f =>
+                        f.FollowerID == currentUserId &&
+                        f.FollowingID == u.UserID)
+                })
+                .ToListAsync();
+
+            return Ok(users);
+        }
+
+
         [HttpPost("Register")]
         public async Task<ActionResult<UserResponseDto>> Register(
             [FromBody] RegisterUserDto registerDto)
