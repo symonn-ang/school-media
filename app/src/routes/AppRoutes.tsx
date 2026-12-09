@@ -12,6 +12,12 @@ import ProfilePage from "../pages/ProfilePage";
 import NotificationPage from "../pages/NotificationPage";
 import ExplorePage from "../pages/ExplorePage";
 import EventsPage from "../pages/EventsPage";
+import AdminDashboard from "../pages/admin/AdminDashboard";
+import UserApprovalPage from "../pages/admin/UserApprovalPage";
+import ReportsPage from "../pages/admin/ReportsPage";  
+import EventsManagementPage from "../pages/admin/EventsManagementPage"; 
+import ProgramsManagementPage from "../pages/admin/ProgramsManagementPage";
+import AuditLogsPage from "../pages/admin/AuditLogsPage";
 
 export default function AppRoutes() {
     return (
@@ -33,7 +39,12 @@ export default function AppRoutes() {
                     <Route path="/profile/:userId" element={<ProfilePage />} />
 
                     <Route element={<AdminRoute />}>
-                        <Route path="/admin" element={<PlaceholderPage title="Admin Dashboard" />} />
+                        <Route path="/admin" element={<AdminDashboard />} />
+                        <Route path="/admin/users" element={<UserApprovalPage />} />
+                        <Route path="/admin/reports" element={<ReportsPage />} />
+                        <Route path="/admin/events" element={<EventsManagementPage />} />
+                        <Route path="/admin/programs" element={<ProgramsManagementPage />} />
+                        <Route path="/admin/logs" element={<AuditLogsPage />} />
                     </Route>
                 </Route>
             </Route>

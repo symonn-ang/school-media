@@ -41,6 +41,7 @@ namespace api.Controllers
             return Ok(program);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost("AddProgram")]
         public async Task<ActionResult<AcademicProgram>> AddProgram([FromBody] AcademicProgram program)
         {
@@ -63,6 +64,7 @@ namespace api.Controllers
                 return CreatedAtAction(nameof(GetProgram), new { id = program.ProgramID }, program);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("EditProgram/{id:int}")]
         public async Task<IActionResult> EditProgram([FromRoute] int id, [FromBody] AcademicProgram updatedProgram)
         {
@@ -93,6 +95,7 @@ namespace api.Controllers
                 return NoContent();
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("DeleteProgram/{id:int}")]
         public async Task<IActionResult> DeleteProgram([FromRoute] int id)
         {
@@ -102,7 +105,17 @@ namespace api.Controllers
                 return NotFound("Academic program not found.");
             }
 
-                _context.AcademicPrograms.Remove(program);
+            bool isAssigned = await _context.Users
+                .AnyAsync(u => u.PreferredProgramID == id);
+
+            if (isAssigned)
+            {
+                return Conflict(
+                    "This academic program cannot be deleted because it is assigned to one or more users."
+                );
+            }
+
+            _context.AcademicPrograms.Remove(program);
                 await _context.SaveChangesAsync();
 
                 return NoContent();

@@ -57,6 +57,26 @@ const userService = {
         return response.data;
     },
 
+
+    addAcademicProgram: async (programName: string): Promise<void> => {
+        await api.post("/AcademicPrograms/AddProgram", {
+            programName,
+        });
+    },
+
+    editAcademicProgram: async (
+        id: number,
+        programName: string
+    ): Promise<void> => {
+        await api.put(`/AcademicPrograms/EditProgram/${id}`, {
+            programName,
+        });
+    },
+
+    deleteAcademicProgram: async (id: number): Promise<void> => {
+        await api.delete(`/AcademicPrograms/DeleteProgram/${id}`);
+    },
+
     uploadProfilePicture: async (file: File): Promise<string> => {
         const formData = new FormData();
         formData.append("file", file);
@@ -84,7 +104,7 @@ const userService = {
 
         return response.data;
     },
-    
+
 };
 
 export default userService;

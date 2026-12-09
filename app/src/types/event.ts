@@ -10,3 +10,9 @@ export type SchoolEventResponse = {
     eventType: EventType;
     createdAt: string;
 };
+
+export type SchoolEventInput = {
+    title: string;
+    description: string | null;
+    eventType: EventType;
+};

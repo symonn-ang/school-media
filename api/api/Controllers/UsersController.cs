@@ -529,6 +529,67 @@ namespace api.Controllers
 
 
         [Authorize(Roles = "Admin")]
+        [HttpGet("GetAllUsers")]
+        public async Task<ActionResult<List<AdminUserResponseDto>>> GetAllUsers(
+            [FromQuery] string? status)
+        {
+            var admin = await GetCurrentAdminAsync();
+
+            if (admin == null)
+            {
+                return Forbid();
+            }
+
+            var query = _context.Users.AsQueryable();
+
+            // Optional status filter:
+            // Pending, Approved, Rejected, or Suspended.
+            if (!string.IsNullOrWhiteSpace(status))
+            {
+                var allowedStatuses = new[]
+                {
+            "Pending",
+            "Approved",
+            "Rejected",
+            "Suspended"
+        };
+
+                status = status.Trim();
+
+                if (!allowedStatuses.Contains(
+                    status,
+                    StringComparer.OrdinalIgnoreCase))
+                {
+                    return BadRequest("Invalid account status.");
+                }
+
+                query = query.Where(u => u.AccountStatus == status);
+            }
+
+            var users = await query
+                .OrderByDescending(u => u.CreatedAt)
+                .Select(u => new AdminUserResponseDto
+                {
+                    UserID = u.UserID,
+                    Email = u.Email,
+                    FirstName = u.FirstName,
+                    LastName = u.LastName,
+                    ProfilePicture = u.ProfilePicture,
+                    PreferredProgramID = u.PreferredProgramID,
+                    PreferredProgramName = u.PreferredProgram != null
+                        ? u.PreferredProgram.ProgramName
+                        : null,
+                    RoleName = u.Role.RoleName,
+                    AccountStatus = u.AccountStatus,
+                    CreatedAt = u.CreatedAt
+                })
+                .ToListAsync();
+
+            return Ok(users);
+        }
+
+
+        [Authorize(Roles = "Admin")]
         [HttpGet("GetPendingUsers")]
         public async Task<ActionResult<List<UserResponseDto>>> GetPendingUsers()
         {
