@@ -8,7 +8,7 @@ const pageTitles: Record<string, string> = {
     "/": "Home",
     "/explore": "Explore",
     "/notifications": "Notifications",
-    "/events": "School Events",
+    "/events": "Events",
     "/profile": "My Profile",
 };
 

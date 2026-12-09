@@ -11,6 +11,7 @@ import PlaceholderPage from "../pages/PlaceholderPage";
 import ProfilePage from "../pages/ProfilePage";
 import NotificationPage from "../pages/NotificationPage";
 import ExplorePage from "../pages/ExplorePage";
+import EventsPage from "../pages/EventsPage";
 
 export default function AppRoutes() {
     return (
@@ -27,7 +28,7 @@ export default function AppRoutes() {
                     <Route path="/explore" element={<ExplorePage />} />
                     <Route path="/for-you" element={<PlaceholderPage title="For You" />} />
                     <Route path="/notifications" element={<NotificationPage />} />
-                    <Route path="/events" element={<PlaceholderPage title="School Events" />} />
+                    <Route path="/events" element={<EventsPage />} />
                     <Route path="/profile" element={<ProfilePage />} />
                     <Route path="/profile/:userId" element={<ProfilePage />} />
 
