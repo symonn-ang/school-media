@@ -130,7 +130,14 @@ export default function NotificationPage() {
             }
 
             if (notification.postID) {
-                navigate(`/posts/${notification.postID}`);
+                if (notification.commentID) {
+                    navigate(
+                        `/posts/${notification.postID}?commentId=${notification.commentID}`
+                    );
+                } else {
+                    navigate(`/posts/${notification.postID}`);
+                }
+
                 return;
             }
 

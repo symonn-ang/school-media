@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Heart, MoreHorizontal, X } from "lucide-react";
 
 import { usePosts } from "../context/PostsContext";
@@ -13,6 +13,8 @@ import EditPostModal from "../features/posts/EditPostModal";
 export default function PostPage() {
     const { postId } = useParams();
     const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const targetCommentId = searchParams.get("commentId");
 
     const {
         posts,
@@ -101,6 +103,24 @@ export default function PostPage() {
 
         fetchComments();
     }, [postId, loadComments]);
+
+    // Scroll to a specific comment when opened from a notification.
+    useEffect(() => {
+        if (commentsLoading || !targetCommentId) return;
+
+        const commentId = Number(targetCommentId);
+
+        if (!Number.isInteger(commentId) || commentId <= 0) return;
+
+        const commentElement = document.getElementById(`comment-${commentId}`);
+
+        if (commentElement) {
+            commentElement.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+        }
+    }, [commentsLoading, comments, postId, targetCommentId]);
 
     // Submit a reply through the API.
     const handleReply = async () => {
@@ -321,7 +341,13 @@ export default function PostPage() {
                     {postComments.map((comment) => (
 
                         <Card key={comment.id}>
-                            <article className="p-4">
+                            <article
+                                id={`comment-${comment.id}`}
+                                className={`p-4 transition-colors ${Number(targetCommentId) === comment.id
+                                        ? "bg-brand-red/5 ring-2 ring-inset ring-brand-red/40"
+                                        : ""
+                                    }`}
+                            >
                                 <div className="flex items-start gap-3">
                                     <button
                                         type="button"
