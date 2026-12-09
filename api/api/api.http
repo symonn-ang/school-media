@@ -2,7 +2,7 @@
 @apiAddress2 = https://localhost:7192
 @token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50QGhjZGMuZWR1LnBoIiwicm9sZSI6IlN0dWRlbnQiLCJmaXJzdE5hbWUiOiJKb2huIiwibGFzdE5hbWUiOiJEb2UiLCJleHAiOjE3OTY4MTQ2MTcsImlzcyI6IkhDREMuU29jaWFsTWVkaWEuQVBJIiwiYXVkIjoiSENEQy5Tb2NpYWxNZWRpYS5DbGllbnQifQ.SxLGIBDTVlh1Pj1uuTnllXrk7xkqddFOFavbt_VOgMc
 
-@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwiZW1haWwiOiJhZG1pbjFAaGNkYy5lZHUucGgiLCJyb2xlIjoiQWRtaW4iLCJmaXJzdE5hbWUiOiJTdGV2ZSIsImxhc3ROYW1lIjoiSm9icyIsImV4cCI6MTc5NjgxODI4OCwiaXNzIjoiSENEQy5Tb2NpYWxNZWRpYS5BUEkiLCJhdWQiOiJIQ0RDLlNvY2lhbE1lZGlhLkNsaWVudCJ9.QIsiqeCY_2wEk2m34QH0ClJ05KKHyQkLLstk_UAShnU
+@adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwiZW1haWwiOiJhZG1pbjFAaGNkYy5lZHUucGgiLCJyb2xlIjoiQWRtaW4iLCJmaXJzdE5hbWUiOiJTdGV2ZSIsImxhc3ROYW1lIjoiSm9icyIsImV4cCI6MTc5NjgyMjM1NywiaXNzIjoiSENEQy5Tb2NpYWxNZWRpYS5BUEkiLCJhdWQiOiJIQ0RDLlNvY2lhbE1lZGlhLkNsaWVudCJ9.SDprAyVHiD20nEhTFsGcbS8ouMWVvGsw5KNBlPCxz-A
 
 @dummyPass = MySecurePassword123!
 @dummyPass2 = eve123123 
@@ -191,11 +191,9 @@ Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
-    "title": "Annual Winter Sports Day 2026",
-    "description": "Get ready to bring the energy, cheer loud, and show off your school spirit! Our Annual Winter Sports Day is right around the corner, and we’re inviting all students, teachers, and families to come out for a day of friendly competition, teamwork, and fun. How to Join:
-Sign up with your class adviser or PE coordinator by [Dec. 18]. Make sure to wear comfortable athletic gear, bring plenty of water, and bring a signed parent/guardian consent form if required.
-Whether you're competing for a medal or cheering from the sidelines, let’s make it a day to remember. If you're looking for visual inspiration for flyers or banners, browse",
-    "eventType": "SchoolEvent"
+    "title": "Advisory: Online Enrollment for Second Semester SY 2026–2027",
+    "description": "Attention All Students, Online enrollment for the Second Semester of Academic Year 2026–2027 will officially open next week. Please take note of the following schedule based on your year level.",
+    "eventType": "Announcement"
 }
 
 ### Get All Events

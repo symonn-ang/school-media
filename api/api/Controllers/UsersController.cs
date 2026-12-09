@@ -181,6 +181,55 @@ namespace api.Controllers
             return Ok(users);
         }
 
+        [Authorize]
+        [HttpGet("GetSuggestedUsers")]
+        public async Task<ActionResult<List<UserSearchResponseDto>>> GetSuggestedUsers()
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int currentUserId))
+            {
+                return Unauthorized();
+            }
+
+            var currentUser = await _context.Users
+                .FirstOrDefaultAsync(u => u.UserID == currentUserId);
+
+            if (currentUser == null)
+            {
+                return NotFound("User not found.");
+            }
+
+            if (!currentUser.PreferredProgramID.HasValue)
+            {
+                return Ok(new List<UserSearchResponseDto>());
+            }
+
+            var suggestions = await _context.Users
+                .Where(u =>
+                    u.AccountStatus == "Approved" &&
+                    u.UserID != currentUserId &&
+                    u.PreferredProgramID == currentUser.PreferredProgramID &&
+                    !_context.Follows.Any(f =>
+                        f.FollowerID == currentUserId &&
+                        f.FollowingID == u.UserID))
+                .OrderBy(u => Guid.NewGuid())
+                .Take(3)
+                .Select(u => new UserSearchResponseDto
+                {
+                    UserID = u.UserID,
+                    Email = u.Email,
+                    FirstName = u.FirstName,
+                    LastName = u.LastName,
+                    ProfilePicture = u.ProfilePicture,
+                    RoleName = u.Role.RoleName,
+                    IsFollowing = false
+                })
+                .ToListAsync();
+
+            return Ok(suggestions);
+        }
+
 
         [HttpPost("Register")]
         public async Task<ActionResult<UserResponseDto>> Register(

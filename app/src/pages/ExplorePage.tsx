@@ -1,8 +1,7 @@
-
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Search, Users, Compass } from "lucide-react";
-
+import type { KeyboardEvent } from "react";
 import Avatar from "../components/ui/Avatar";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
@@ -22,6 +21,9 @@ import type { PostData } from "../features/posts/Post";
 
 export default function ExplorePage() {
     const navigate = useNavigate();
+    const [searchParams, setSearchParams] = useSearchParams();
+
+    const routeQuery = searchParams.get("q") ?? "";
 
     const {
         posts,
@@ -33,8 +35,8 @@ export default function ExplorePage() {
         reportPost,
     } = usePosts();
 
-    const [searchQuery, setSearchQuery] = useState("");
-    const [activePostQuery, setActivePostQuery] = useState("");
+    const [searchQuery, setSearchQuery] = useState(routeQuery);
+    const [activePostQuery, setActivePostQuery] = useState(routeQuery);
 
     const [users, setUsers] = useState<UserSearchResult[]>([]);
     const [isSearching, setIsSearching] = useState(false);
@@ -141,6 +143,11 @@ export default function ExplorePage() {
         };
     }, [activePostQuery, postSearchVersion]);
 
+    useEffect(() => {
+        setSearchQuery(routeQuery);
+        setActivePostQuery(routeQuery);
+    }, [routeQuery]);
+
     // Keep the backend search order while using the latest PostsContext data.
     const displayedPosts = activePostQuery
         ? searchedPostIds
@@ -149,11 +156,18 @@ export default function ExplorePage() {
         : posts;
 
     const handleSearchKeyDown = (
-        event: React.KeyboardEvent<HTMLInputElement>
+        e: KeyboardEvent<HTMLInputElement>
     ) => {
-        if (event.key === "Enter") {
-            event.preventDefault();
-            setActivePostQuery(searchQuery.trim());
+        if (e.key === "Enter") {
+            e.preventDefault();
+
+            const query = searchQuery.trim();
+
+            if (!query) return;
+
+            setSearchParams({ q: query });
+            setActivePostQuery(query);
+            setPostSearchVersion((current) => current + 1);
         }
     };
 

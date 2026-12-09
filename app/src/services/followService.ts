@@ -1,4 +1,5 @@
 import api from "./api";
+import type { UserSearchResult } from "./userService";
 
 export type UserFollow = {
     userID: number;
@@ -29,6 +30,14 @@ const followService = {
     getFollowing: async (userId: number): Promise<UserFollow[]> => {
         const response = await api.get<UserFollow[]>(
             `/Follows/GetFollowing/${userId}`
+        );
+
+        return response.data;
+    },
+
+    getSuggestedUsers: async (): Promise<UserSearchResult[]> => {
+        const response = await api.get<UserSearchResult[]>(
+            "/Users/GetSuggestedUsers"
         );
 
         return response.data;
