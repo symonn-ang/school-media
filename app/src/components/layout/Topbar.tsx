@@ -10,6 +10,13 @@ const pageTitles: Record<string, string> = {
     "/notifications": "Notifications",
     "/events": "Events",
     "/profile": "My Profile",
+
+    "/admin": "Admin Dashboard",
+    "/admin/users": "User Management",
+    "/admin/reports": "Report Moderation",
+    "/admin/events": "Events Management",
+    "/admin/programs": "Academic Programs",
+    "/admin/logs": "Audit Logs",
 };
 
 export default function Topbar() {
@@ -22,6 +29,8 @@ export default function Topbar() {
     const profileMatch = location.pathname.match(/^\/profile\/(\d+)$/);
     const profileUserId = profileMatch ? Number(profileMatch[1]) : null;
     const isProfilePage = location.pathname === "/profile" || profileUserId !== null;
+    const isAdminPage = location.pathname.startsWith("/admin");
+    const isAdminDashboard = location.pathname === "/admin";
 
     useEffect(() => {
         if (profileUserId === null) {
@@ -57,10 +66,16 @@ export default function Topbar() {
     return (
         <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur border-b border-border px-4 sm:px-6 py-4">
             <div className="flex items-center gap-3">
-                {(isPostPage || isProfilePage) && (
+                {(isPostPage || isProfilePage || (isAdminPage && !isAdminDashboard)) && (
                     <button
                         type="button"
-                        onClick={() => navigate(-1)}
+                        onClick={() => {
+                            if (isAdminPage) {
+                                navigate("/admin");
+                            } else {
+                                navigate(-1);
+                            }
+                        }}
                         aria-label="Go back"
                         className="p-2 -ml-2 rounded-full text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
                     >

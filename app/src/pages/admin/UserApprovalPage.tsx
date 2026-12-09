@@ -168,21 +168,18 @@ export default function UserApprovalPage() {
     ];
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4">
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
+            <div className="flex flex-wrap items-center justify-between gap-4 mt-4">
+                <div className="ml-5">
                     <h1 className="text-2xl font-bold text-primary">
-                        User Management
+                        Overview
                     </h1>
-                    <p className="mt-1 text-sm text-secondary">
-                        Manage registered accounts and their access.
-                    </p>
                 </div>
 
                 <Button
                     onClick={loadUsers}
-                    className="flex items-center gap-2"
+                    className="flex items-center gap-2 mr-5"
                 >
                     <RefreshCw size={16} />
                     Refresh
@@ -190,7 +187,7 @@ export default function UserApprovalPage() {
             </div>
 
             {/* Statistics */}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 ml-2 mr-2">
                 {stats.map(stat => (
                     <Card key={stat.label} className="rounded-xl p-4">
                         <p className="text-sm text-secondary">{stat.label}</p>
@@ -209,7 +206,7 @@ export default function UserApprovalPage() {
             )}
 
             {/* Search and filter */}
-            <Card className="space-y-4 rounded-2xl p-4">
+            <Card className="space-y-4 rounded-2xl p-4 ml-2 mr-2">
                 <div className="relative">
                     <Search
                         size={18}
@@ -230,8 +227,8 @@ export default function UserApprovalPage() {
                             onClick={() => setFilter(status)}
                             className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
                                 filter === status
-                                    ? "bg-brand-red text-white"
-                                    : "bg-surface text-secondary hover:text-primary"
+                                    ? "bg-brand-red text-white cursor-pointer"
+                                    : "dark:hover:bg-neutral-800 cursor-pointer hover:bg-neutral-100"
                             }`}
                         >
                             {status}

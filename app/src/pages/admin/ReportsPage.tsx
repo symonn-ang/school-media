@@ -8,15 +8,17 @@ import {
     CheckCircle,
     XCircle,
     Clock,
+    Eye,
 } from "lucide-react";
-import axios from "axios";
+
+import { useNavigate } from "react-router-dom";
 
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import Modal from "../../components/ui/Modal";
-
+import axios from "axios";
 import adminService from "../../services/adminService";
 import type { AdminReport } from "../../types/admin";
 
@@ -62,6 +64,8 @@ export default function ReportsPage() {
     const [error, setError] = useState("");
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState<ReportFilter>("All");
+
+    const navigate = useNavigate();
 
     const [selectedReport, setSelectedReport] =
         useState<AdminReport | null>(null);
@@ -149,22 +153,40 @@ export default function ReportsPage() {
         return report.commentContent || "Comment content unavailable.";
     };
 
+    const getReportedPostId = (report: AdminReport) => {
+        return report.targetType.toLowerCase() === "post"
+            ? report.postID
+            : report.relatedPostID;
+    };
+
+    const handleViewReportedContent = (report: AdminReport) => {
+        const postId = getReportedPostId(report);
+
+        if (!postId) return;
+
+        if (
+            report.targetType.toLowerCase() === "comment" &&
+            report.commentID
+        ) {
+            navigate(`/posts/${postId}?commentId=${report.commentID}`);
+        } else {
+            navigate(`/posts/${postId}`);
+        }
+    };
+
     return (
-        <div className="space-y-6">
+        <div className="space-y-4">
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
+            <div className="flex flex-wrap items-center justify-between gap-2 mt-4">
+                <div className="ml-5">
                     <h1 className="text-2xl font-bold text-primary">
-                        Reports Management
+                        Overview
                     </h1>
-                    <p className="mt-1 text-sm text-secondary">
-                        Review and manage reports submitted by users.
-                    </p>
                 </div>
 
                 <Button
                     onClick={loadReports}
-                    className="flex items-center gap-2"
+                    className="flex items-center gap-2 mr-5"
                 >
                     <RefreshCw size={16} />
                     Refresh
@@ -172,7 +194,7 @@ export default function ReportsPage() {
             </div>
 
             {/* Statistics */}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 ml-2 mr-2">
                 {[
                     { label: "Total Reports", value: counts.total, icon: Flag },
                     { label: "Pending", value: counts.pending, icon: Clock },
@@ -208,7 +230,7 @@ export default function ReportsPage() {
             )}
 
             {/* Search and filters */}
-            <Card className="space-y-4 rounded-2xl p-4">
+            <Card className="space-y-4 rounded-2xl p-4 ml-2 mr-2">
                 <div className="relative">
                     <Search
                         size={18}
@@ -228,11 +250,10 @@ export default function ReportsPage() {
                         <button
                             key={status}
                             onClick={() => setFilter(status)}
-                            className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-                                filter === status
-                                    ? "bg-brand-red text-white"
-                                    : "bg-surface text-secondary hover:text-primary"
-                            }`}
+                            className={`rounded-lg px-4 py-2 text-sm font-medium transition ${filter === status
+                                ? "bg-brand-red text-white"
+                                : "bg-surface text-secondary hover:text-primary"
+                                }`}
                         >
                             {status}
                         </button>
@@ -328,34 +349,47 @@ export default function ReportsPage() {
                                         {report.commentID && ` · Comment #${report.commentID}`}
                                     </p>
 
-                                    {report.status === "Pending" && (
-                                        <div className="flex flex-wrap gap-2">
-                                            <Button
-                                                onClick={() => {
-                                                    setSelectedReport(report);
-                                                    setReviewAction("Resolved");
-                                                }}
-                                            >
-                                                <span className="flex items-center gap-1">
-                                                    <CheckCircle size={15} />
-                                                    Resolve
-                                                </span>
-                                            </Button>
+                                    <div className="flex flex-wrap gap-2">
+                                        <Button
+                                            variant="outline"
+                                            disabled={!getReportedPostId(report)}
+                                            onClick={() => handleViewReportedContent(report)}
+                                        >
+                                            <span className="flex items-center gap-1">
+                                                <Eye size={15} />
+                                                View Post
+                                            </span>
+                                        </Button>
 
-                                            <Button
-                                                variant="outline"
-                                                onClick={() => {
-                                                    setSelectedReport(report);
-                                                    setReviewAction("Rejected");
-                                                }}
-                                            >
-                                                <span className="flex items-center gap-1">
-                                                    <XCircle size={15} />
-                                                    Reject
-                                                </span>
-                                            </Button>
-                                        </div>
-                                    )}
+                                        {report.status === "Pending" && (
+                                            <>
+                                                <Button
+                                                    onClick={() => {
+                                                        setSelectedReport(report);
+                                                        setReviewAction("Resolved");
+                                                    }}
+                                                >
+                                                    <span className="flex items-center gap-1">
+                                                        <CheckCircle size={15} />
+                                                        Resolve
+                                                    </span>
+                                                </Button>
+
+                                                <Button
+                                                    variant="outline"
+                                                    onClick={() => {
+                                                        setSelectedReport(report);
+                                                        setReviewAction("Rejected");
+                                                    }}
+                                                >
+                                                    <span className="flex items-center gap-1">
+                                                        <XCircle size={15} />
+                                                        Reject
+                                                    </span>
+                                                </Button>
+                                            </>
+                                        )}
+                                    </div>
                                 </div>
 
                                 {report.reviewedAt && (

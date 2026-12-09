@@ -189,18 +189,15 @@ export default function EventsManagementPage() {
     };
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-text-primary">
-                        Events Management
+        <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4">
+                <div className="ml-5">
+                    <h1 className="text-2xl font-bold text-primary">
+                        Overview
                     </h1>
-                    <p className="text-sm text-text-secondary mt-1">
-                        Create and manage school events and announcements.
-                    </p>
                 </div>
 
-                <Button onClick={openAddModal}>
+                <Button onClick={openAddModal} className="mr-5">
                     <span className="flex items-center gap-2">
                         <Plus size={18} />
                         Add Event
@@ -228,23 +225,22 @@ export default function EventsManagementPage() {
                         <button
                             key={type}
                             onClick={() => setFilter(type)}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                                filter === type
-                                    ? "bg-brand-red text-white"
-                                    : "bg-surface border border-border text-text-secondary hover:text-text-primary"
-                            }`}
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition ${filter === type
+                                    ? "bg-brand-red text-white cursor-pointer"
+                                    : "bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                                }`}
                         >
                             {type === "All"
                                 ? "All Events"
                                 : type === "SchoolEvent"
-                                  ? "School Events"
-                                  : type}
+                                    ? "School Events"
+                                    : type}
                         </button>
                     ))}
                 </div>
             </Card>
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between ml-5">
                 <h2 className="font-semibold text-text-primary">
                     Events ({filteredEvents.length})
                 </h2>
@@ -268,7 +264,7 @@ export default function EventsManagementPage() {
                     </p>
                 </Card>
             ) : (
-                <div className="space-y-3">
+                <div className="space-y-0">
                     {filteredEvents.map((event) => (
                         <Card
                             key={event.eventID}
@@ -305,6 +301,7 @@ export default function EventsManagementPage() {
                                 <Button
                                     variant="outline"
                                     onClick={() => openEditModal(event)}
+                                    className="hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
                                 >
                                     <span className="flex items-center gap-2">
                                         <Pencil size={15} />
@@ -315,6 +312,7 @@ export default function EventsManagementPage() {
                                 <Button
                                     variant="outline"
                                     onClick={() => openDeleteModal(event)}
+                                    className="hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
                                 >
                                     <span className="flex items-center gap-2 text-red-500">
                                         <Trash2 size={15} />
@@ -417,8 +415,8 @@ export default function EventsManagementPage() {
                             {saving
                                 ? "Saving..."
                                 : editingEvent
-                                  ? "Save Changes"
-                                  : "Create Event"}
+                                    ? "Save Changes"
+                                    : "Create Event"}
                         </button>
                     </div>
                 </form>

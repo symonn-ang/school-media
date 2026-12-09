@@ -154,18 +154,15 @@ export default function ProgramsManagementPage() {
     };
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-text-primary">
-                        Academic Programs
+        <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4">
+                <div className="ml-5">
+                    <h1 className="text-2xl font-bold text-primary">
+                        Overview
                     </h1>
-                    <p className="text-sm text-text-secondary mt-1">
-                        Manage the academic programs available to users.
-                    </p>
                 </div>
 
-                <Button onClick={openAddModal}>
+                <Button onClick={openAddModal} className="mr-5">
                     <span className="flex items-center gap-2">
                         <Plus size={18} />
                         Add Program
@@ -189,7 +186,7 @@ export default function ProgramsManagementPage() {
                 </div>
             </Card>
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between ml-5">
                 <h2 className="font-semibold text-text-primary">
                     Programs ({filteredPrograms.length})
                 </h2>
@@ -252,6 +249,7 @@ export default function ProgramsManagementPage() {
                                 <Button
                                     variant="outline"
                                     onClick={() => openEditModal(program)}
+                                    className="hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
                                 >
                                     <span className="flex items-center gap-2">
                                         <Pencil size={15} />
@@ -262,6 +260,7 @@ export default function ProgramsManagementPage() {
                                 <Button
                                     variant="outline"
                                     onClick={() => openDeleteModal(program)}
+                                    className="hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
                                 >
                                     <span className="flex items-center gap-2 text-red-500">
                                         <Trash2 size={15} />
@@ -319,8 +318,8 @@ export default function ProgramsManagementPage() {
                             {saving
                                 ? "Saving..."
                                 : editingProgram
-                                  ? "Save Changes"
-                                  : "Create Program"}
+                                    ? "Save Changes"
+                                    : "Create Program"}
                         </button>
                     </div>
                 </form>

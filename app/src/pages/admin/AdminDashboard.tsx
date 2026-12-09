@@ -12,7 +12,7 @@ import {
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
-
+import { useNavigate } from "react-router-dom";
 import adminService from "../../services/adminService";
 
 import type {
@@ -43,6 +43,7 @@ export default function AdminDashboard() {
 
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const navigate = useNavigate();
 
     const loadDashboard = async () => {
         try {
@@ -123,21 +124,18 @@ export default function AdminDashboard() {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-4">
             {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <div>
+            <div className="flex flex-wrap items-center justify-between gap-4 mt-4">
+                <div className="ml-5">
                     <h1 className="text-2xl font-bold text-primary">
-                        Admin Dashboard
+                        Overview
                     </h1>
-                    <p className="mt-1 text-sm text-secondary">
-                        Overview of your HCDC Social platform.
-                    </p>
                 </div>
 
                 <Button
                     onClick={loadDashboard}
-                    className="flex items-center gap-2"
+                    className="flex items-center gap-2 mr-5"
                 >
                     <RefreshCw size={16} />
                     Refresh
@@ -158,7 +156,7 @@ export default function AdminDashboard() {
             )}
 
             {/* Statistics */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3 ml-2 mr-2">
                 {stats.map((stat) => {
                     const Icon = stat.icon;
 
@@ -190,6 +188,28 @@ export default function AdminDashboard() {
                     );
                 })}
             </div>
+
+            {/* Quick Navigation */}    
+            <Card className="rounded-2xl p-5">
+                <select
+                    defaultValue=""
+                    onChange={(e) => {
+                        if (e.target.value) {
+                            navigate(e.target.value);
+                        }
+                    }}
+                    className="w-full rounded-xl border border-border bg-surface px-4 py-3 text-sm text-primary outline-none transition-colors focus:border-brand-red"
+                >
+                    <option value="" disabled>
+                        Select an admin page...
+                    </option>
+                    <option value="/admin/users">User Management</option>
+                    <option value="/admin/reports">Report Moderation</option>
+                    <option value="/admin/events">Events Management</option>
+                    <option value="/admin/programs">Academic Programs</option>
+                    <option value="/admin/logs">Audit Logs</option>
+                </select>
+            </Card>
 
             {/* Recent Activity */}
             <Card className="rounded-2xl p-5">

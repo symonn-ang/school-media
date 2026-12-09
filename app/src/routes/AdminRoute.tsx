@@ -10,3 +10,16 @@ export default function AdminRoute() {
 
     return <Outlet />;
 }
+
+// test privs
+// export default function AdminRoute() {
+//     const { user } = useAuth();
+
+//     const allowedRoles = ["Admin", "Student"];
+
+//     if (!user || !allowedRoles.includes(user.roleName)) {
+//         return <Navigate to="/" replace />;
+//     }
+
+//     return <Outlet />;
+// }

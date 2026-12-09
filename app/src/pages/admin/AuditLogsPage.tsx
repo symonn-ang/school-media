@@ -71,21 +71,18 @@ export default function AuditLogsPage() {
     );
 
     return (
-        <div className="space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-text-primary">
-                        Audit Logs
+        <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mt-4">
+                <div className="ml-5">
+                    <h1 className="text-2xl font-bold text-primary">
+                        Overview
                     </h1>
-                    <p className="text-sm text-text-secondary mt-1">
-                        Track administrative activities and system changes.
-                    </p>
                 </div>
 
                 <button
                     onClick={fetchLogs}
                     disabled={loading}
-                    className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-border text-text-primary hover:bg-surface disabled:opacity-50"
+                    className="flex items-center hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer justify-center gap-2 px-4 py-2 rounded-lg border border-border text-text-primary disabled:opacity-50 mr-5"
                 >
                     <RefreshCw size={16} />
                     Refresh
@@ -93,7 +90,7 @@ export default function AuditLogsPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Card className="p-5">
+                <Card className="p-5 ml-5">
                     <p className="text-sm text-text-secondary">
                         Total Audit Logs
                     </p>
@@ -102,7 +99,7 @@ export default function AuditLogsPage() {
                     </p>
                 </Card>
 
-                <Card className="p-5">
+                <Card className="p-5 mr-5">
                     <p className="text-sm text-text-secondary">
                         Recorded Actions
                     </p>
@@ -132,11 +129,10 @@ export default function AuditLogsPage() {
                         <button
                             key={action}
                             onClick={() => setFilter(action)}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                                filter === action
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition ${filter === action
                                     ? "bg-brand-red text-white"
-                                    : "bg-surface border border-border text-text-secondary hover:text-text-primary"
-                            }`}
+                                    : "bg-surface border border-border text-text-secondary hover:text-text-primary hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                                }`}
                         >
                             {action === "All" ? "All Actions" : action}
                         </button>
@@ -144,7 +140,7 @@ export default function AuditLogsPage() {
                 </div>
             </Card>
 
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between ml-5">
                 <h2 className="font-semibold text-text-primary">
                     Activity History ({filteredLogs.length})
                 </h2>
