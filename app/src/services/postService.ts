@@ -8,6 +8,11 @@ const postService = {
         return response.data;
     },
 
+    getForYouPosts: async (): Promise<PostResponse[]> => {
+        const response = await api.get<PostResponse[]>("/Posts/GetForYouPosts");
+        return response.data;
+    },
+
     searchPosts: async (query: string): Promise<PostResponse[]> => {
         const response = await api.get<PostResponse[]>("/Posts/SearchPosts", {
             params: { query },

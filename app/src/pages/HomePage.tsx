@@ -1,27 +1,103 @@
 import { useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
+import type { ChangeEvent } from "react";
 import { ImagePlus, X } from "lucide-react";
+
 import Avatar from "../components/ui/Avatar";
 import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import PostFeed from "../features/posts/PostFeed";
+import EditPostModal from "../features/posts/EditPostModal";
+
 import { usePosts } from "../context/PostsContext";
 import { useAuth } from "../context/AuthContext";
-import EditPostModal from "../features/posts/EditPostModal";
+
+import postService from "../services/postService";
 import type { PostData } from "../features/posts/Post";
 
+type FeedType = "global" | "forYou";
+
 export default function HomePage() {
+    const navigate = useNavigate();
+    const { user } = useAuth();
+
+    const {
+        posts,
+        postsLoading,
+        postsError,
+        addPost,
+        editPost,
+        toggleLike,
+        removePost,
+        reportPost,
+    } = usePosts();
+
+    const [activeFeed, setActiveFeed] = useState<FeedType>("global");
+
+    const [forYouPostIds, setForYouPostIds] = useState<number[]>([]);
+    const [forYouLoading, setForYouLoading] = useState(true);
+    const [forYouError, setForYouError] = useState("");
+    const [forYouRefreshVersion, setForYouRefreshVersion] = useState(0);
+
     const [content, setContent] = useState("");
     const [selectedImage, setSelectedImage] = useState<File | null>(null);
     const [error, setError] = useState("");
 
-    const { posts, addPost, editPost, toggleLike, removePost, reportPost } = usePosts();
     const [editingPost, setEditingPost] = useState<PostData | null>(null);
 
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const imageInputRef = useRef<HTMLInputElement>(null);
-
     const [imagePreview, setImagePreview] = useState<string | null>(null);
+
+    const forYouRequestId = useRef(0);
+
+    // Load the personalized feed from the backend.
+    useEffect(() => {
+        let isActive = true;
+        const requestId = ++forYouRequestId.current;
+
+        const loadForYouPosts = async () => {
+            try {
+                setForYouLoading(true);
+                setForYouError("");
+
+                const response = await postService.getForYouPosts();
+
+                if (isActive && requestId === forYouRequestId.current) {
+                    setForYouPostIds(
+                        response.map(post => post.postID)
+                    );
+                }
+            } catch (error) {
+                console.error("Failed to load For You posts:", error);
+
+                if (isActive && requestId === forYouRequestId.current) {
+                    setForYouPostIds([]);
+                    setForYouError(
+                        "Unable to load your personalized feed. Please try again."
+                    );
+                }
+            } finally {
+                if (isActive && requestId === forYouRequestId.current) {
+                    setForYouLoading(false);
+                }
+            }
+        };
+
+        loadForYouPosts();
+
+        return () => {
+            isActive = false;
+        };
+    }, [forYouRefreshVersion]);
+
+    // Match the API results against the latest PostsContext data.
+    const forYouPosts = forYouPostIds
+        .map(postId => posts.find(post => post.id === postId))
+        .filter((post): post is PostData => post !== undefined);
+
+    const displayedPosts =
+        activeFeed === "global" ? posts : forYouPosts;
 
     useEffect(() => {
         if (!selectedImage) {
@@ -35,12 +111,17 @@ export default function HomePage() {
         return () => URL.revokeObjectURL(previewUrl);
     }, [selectedImage]);
 
-    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
 
         if (!file) return;
 
-        const allowedTypes = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+        const allowedTypes = [
+            "image/jpeg",
+            "image/png",
+            "image/webp",
+            "image/gif",
+        ];
 
         if (!allowedTypes.includes(file.type)) {
             setError("Please select a JPG, PNG, WebP, or GIF image.");
@@ -84,6 +165,9 @@ export default function HomePage() {
             if (textareaRef.current) {
                 textareaRef.current.style.height = "80px";
             }
+
+            // Refresh For You so the newly created post is included.
+            setForYouRefreshVersion(current => current + 1);
         } catch (error) {
             console.error("Failed to create post:", error);
             setError("Unable to create your post. Please try again.");
@@ -116,13 +200,6 @@ export default function HomePage() {
         }
     };
 
-    const navigate = useNavigate();
-    const { user } = useAuth();
-
-    const currentUserName = user
-        ? `${user.firstName} ${user.lastName}`
-        : "HCDC Student";
-
     const handleSaveEdit = async (
         content: string,
         image: File | null,
@@ -134,8 +211,50 @@ export default function HomePage() {
         setEditingPost(null);
     };
 
+    const currentUserName = user
+        ? `${user.firstName} ${user.lastName}`
+        : "HCDC Student";
+
     return (
         <div className="space-y-0">
+            {/* Feed Selection */}
+            <div className="grid grid-cols-2 border-b border-border">
+                <button
+                    type="button"
+                    onClick={() => setActiveFeed("global")}
+                    aria-pressed={activeFeed === "global"}
+                    className={`relative py-4 text-center hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer font-semibold transition-colors ${
+                        activeFeed === "global"
+                            ? "text-foreground"
+                            : "text-muted"
+                    }`}
+                >
+                    Global
+
+                    {activeFeed === "global" && (
+                        <span className="absolute bottom-0 left-1/2 h-[3px] w-16 -translate-x-1/2 rounded-full bg-brand-red" />
+                    )}
+                </button>
+
+                <button
+                    type="button"
+                    onClick={() => setActiveFeed("forYou")}
+                    aria-pressed={activeFeed === "forYou"}
+                    className={`relative py-4 text-center hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer font-semibold transition-colors hover:bg-background ${
+                        activeFeed === "forYou"
+                            ? "text-foreground"
+                            : "text-muted"
+                    }`}
+                >
+                    For You
+
+                    {activeFeed === "forYou" && (
+                        <span className="absolute bottom-0 left-1/2 h-[3px] w-16 -translate-x-1/2 rounded-full bg-brand-red" />
+                    )}
+                </button>
+            </div>
+
+            {/* Post Composer */}
             <Card className="p-4">
                 <div className="flex items-start gap-3">
                     <Avatar
@@ -214,15 +333,47 @@ export default function HomePage() {
                 </div>
             </Card>
 
-            <PostFeed
-                posts={posts}
-                onOpen={handleOpenPost}
-                onLike={handleLike}
-                onComment={handleComment}
-                onDelete={handleDelete}
-                onReport={handleReport}
-                onEdit={(post) => setEditingPost(post)}
-            />
+            {/* Selected Feed */}
+            {activeFeed === "global" ? (
+                postsLoading ? (
+                    <Card className="p-8 text-center">
+                        <p className="text-muted">Loading posts...</p>
+                    </Card>
+                ) : postsError ? (
+                    <Card className="p-8 text-center">
+                        <p className="text-sm text-red-500">{postsError}</p>
+                    </Card>
+                ) : (
+                    <PostFeed
+                        posts={displayedPosts}
+                        onOpen={handleOpenPost}
+                        onLike={handleLike}
+                        onComment={handleComment}
+                        onDelete={handleDelete}
+                        onReport={handleReport}
+                        onEdit={post => setEditingPost(post)}
+                    />
+                )
+            ) : postsLoading || forYouLoading ? (
+                <Card className="p-8 text-center">
+                    <p className="text-muted">Loading your feed...</p>
+                </Card>
+            ) : forYouError ? (
+                <Card className="p-8 text-center">
+                    <p className="text-sm text-red-500">{forYouError}</p>
+                </Card>
+            ) : (
+                <PostFeed
+                    posts={displayedPosts}
+                    onOpen={handleOpenPost}
+                    onLike={handleLike}
+                    onComment={handleComment}
+                    onDelete={handleDelete}
+                    onReport={handleReport}
+                    onEdit={post => setEditingPost(post)}
+                />
+            )}
+
             {editingPost && (
                 <EditPostModal
                     post={editingPost}
