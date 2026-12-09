@@ -1,6 +1,6 @@
 @apiAddress = http://localhost:5113
 @apiAddress2 = https://localhost:7192
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIyIiwiZW1haWwiOiJzdHVkZW50MkBoY2RjLmVkdS5waCIsInJvbGUiOiJUZWFjaGVyIiwiZmlyc3ROYW1lIjoiSmFuZSIsImxhc3ROYW1lIjoiRG9lIiwiZXhwIjoxNzk2Njk1OTExLCJpc3MiOiJIQ0RDLlNvY2lhbE1lZGlhLkFQSSIsImF1ZCI6IkhDREMuU29jaWFsTWVkaWEuQ2xpZW50In0.J7AxgRtt_UYo9hTzWALoNHSSAONG4-x9TOD-lBFPNDU
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwiZW1haWwiOiJzdHVkZW50QGhjZGMuZWR1LnBoIiwicm9sZSI6IlN0dWRlbnQiLCJmaXJzdE5hbWUiOiJKb2huIiwibGFzdE5hbWUiOiJEb2UiLCJleHAiOjE3OTY3ODEwNDEsImlzcyI6IkhDREMuU29jaWFsTWVkaWEuQVBJIiwiYXVkIjoiSENEQy5Tb2NpYWxNZWRpYS5DbGllbnQifQ.U1QPtENWP6APe4brG2niPjytX0XjtYN77YskUoKfYp4
 
 @adminToken = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIzIiwiZW1haWwiOiJhZG1pbjFAaGNkYy5lZHUucGgiLCJyb2xlIjoiQWRtaW4iLCJmaXJzdE5hbWUiOiJTdGV2ZSIsImxhc3ROYW1lIjoiSm9icyIsImV4cCI6MTc5NjY5MzQ3MiwiaXNzIjoiSENEQy5Tb2NpYWxNZWRpYS5BUEkiLCJhdWQiOiJIQ0RDLlNvY2lhbE1lZGlhLkNsaWVudCJ9.edSIbAEMRfvjaG_VoaZEyvjU7rYcGnZUZQeM_U6lXP8
 
@@ -15,7 +15,7 @@ POST {{apiAddress2}}/api/Users/Login
 Content-Type: application/json
 
 {
-    "email": "student2@hcdc.edu.ph", 
+    "email": "student@hcdc.edu.ph", 
     "password": "MySecurePassword123!"
 }
 ###
@@ -221,7 +221,7 @@ Authorization: Bearer {{token}}
 
 ### Follow User
 
-POST {{apiAddress2}}/api/Follows/FollowUser/2
+POST {{apiAddress2}}/api/Follows/FollowUser/6
 Authorization: Bearer {{token}}
 
 ### Delete like comment

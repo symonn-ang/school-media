@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Heart, MessageCircle, MoreHorizontal } from "lucide-react";
 import Avatar from "../../components/ui/Avatar";
+import { useNavigate } from "react-router-dom";
 
 export type PostData = {
     id: number;
@@ -36,6 +37,7 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
     const [reportReason, setReportReason] = useState("");
     const [reportDetails, setReportDetails] = useState("");
     const [isImageOpen, setIsImageOpen] = useState(false);
+    const navigate = useNavigate();
 
     const menuRef = useRef<HTMLDivElement>(null);
 
@@ -76,21 +78,37 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
         >
             {/* Author information */}
             <div className="flex items-start gap-3">
-                <div className="mt-1">
+                <button
+                    type="button"
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/profile/${post.userId}`);
+                    }}
+                    aria-label={`View ${post.authorName}'s profile`}
+                    className="mt-1.5 rounded-full cursor-pointer"
+                >
                     <Avatar
                         name={post.authorName}
                         src={post.avatarUrl}
                         size="lg"
                     />
-                </div>
+                </button>
 
                 <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
                             <div className="flex items-center gap-x-2 min-w-0">
-                                <span className="font-bold text-foreground truncate">
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        navigate(`/profile/${post.userId}`);
+                                    }}
+                                    className="font-bold text-foreground truncate hover:underline cursor-pointer"
+                                >
                                     {post.authorName}
-                                </span>
+                                </button>
+
                                 <span className="text-sm text-muted whitespace-nowrap">
                                     @{post.email}
                                 </span>
@@ -159,7 +177,7 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
                     </div>
 
                     {post.content && (
-                        <p className="text-foreground text-sm mt-2 whitespace-pre-wrap break-words">
+                        <p className="text-foreground text-sm mt-1 whitespace-pre-wrap break-words">
                             {post.content}
                         </p>
                     )}

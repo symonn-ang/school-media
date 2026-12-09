@@ -27,6 +27,7 @@ export default function AppRoutes() {
                     <Route path="/notifications" element={<PlaceholderPage title="Notifications" />} />
                     <Route path="/events" element={<PlaceholderPage title="School Events" />} />
                     <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="/profile/:userId" element={<ProfilePage />} />
 
                     <Route element={<AdminRoute />}>
                         <Route path="/admin" element={<PlaceholderPage title="Admin Dashboard" />} />

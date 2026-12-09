@@ -153,9 +153,11 @@ namespace api.Controllers
                 .Select(f => new UserFollowResponseDto
                 {
                     UserID = f.Follower.UserID,
+                    Email = f.Follower.Email,
                     FirstName = f.Follower.FirstName,
                     LastName = f.Follower.LastName,
-                    ProfilePicture = f.Follower.ProfilePicture
+                    ProfilePicture = f.Follower.ProfilePicture,
+                    RoleName = f.Follower.Role.RoleName
                 })
                 .ToListAsync();
 
@@ -189,9 +191,11 @@ namespace api.Controllers
                 .Select(f => new UserFollowResponseDto
                 {
                     UserID = f.Following.UserID,
+                    Email = f.Following.Email,
                     FirstName = f.Following.FirstName,
                     LastName = f.Following.LastName,
-                    ProfilePicture = f.Following.ProfilePicture
+                    ProfilePicture = f.Following.ProfilePicture,
+                    RoleName = f.Following.Role.RoleName
                 })
                 .ToListAsync();
 

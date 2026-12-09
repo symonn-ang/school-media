@@ -1,5 +1,8 @@
+import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
+
+import userService from "../../services/userService";
 
 const pageTitles: Record<string, string> = {
     "/": "Home",
@@ -13,16 +16,48 @@ export default function Topbar() {
     const location = useLocation();
     const navigate = useNavigate();
 
+    const [profileName, setProfileName] = useState("");
+
     const isPostPage = location.pathname.startsWith("/posts/");
+    const profileMatch = location.pathname.match(/^\/profile\/(\d+)$/);
+    const profileUserId = profileMatch ? Number(profileMatch[1]) : null;
+    const isProfilePage = location.pathname === "/profile" || profileUserId !== null;
+
+    useEffect(() => {
+        if (profileUserId === null) {
+            setProfileName("");
+            return;
+        }
+
+        let isMounted = true;
+
+        userService.getProfile(profileUserId)
+            .then((profile) => {
+                if (isMounted) {
+                    setProfileName(`${profile.firstName} ${profile.lastName}`);
+                }
+            })
+            .catch(() => {
+                if (isMounted) {
+                    setProfileName("Profile");
+                }
+            });
+
+        return () => {
+            isMounted = false;
+        };
+    }, [profileUserId]);
 
     const title = isPostPage
         ? "Post"
-        : pageTitles[location.pathname] ?? "HCDC Social";
+        : profileUserId !== null
+            ? profileName || "Profile"
+            : pageTitles[location.pathname] ?? "HCDC Social";
 
     return (
         <header className="sticky top-0 z-20 bg-surface/95 backdrop-blur border-b border-border px-4 sm:px-6 py-4">
             <div className="flex items-center gap-3">
-                {isPostPage && (
+                {(isPostPage || isProfilePage) && (
                     <button
                         type="button"
                         onClick={() => navigate(-1)}

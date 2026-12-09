@@ -77,6 +77,60 @@ namespace api.Controllers
             return Ok(response);
         }
 
+        [Authorize]
+        [HttpGet("{id:int}")]
+        public async Task<ActionResult<PublicUserProfileDto>> GetUserProfile(
+            [FromRoute] int id)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+            if (!int.TryParse(userIdClaim, out int currentUserId))
+            {
+                return Unauthorized();
+            }
+
+            var profile = await _context.Users
+                .Where(u =>
+                    u.UserID == id &&
+                    u.AccountStatus == "Approved")
+                .Select(u => new PublicUserProfileDto
+                {
+                    UserID = u.UserID,
+                    Email = u.Email,
+                    FirstName = u.FirstName,
+                    LastName = u.LastName,
+                    Bio = u.Bio,
+                    ProfilePicture = u.ProfilePicture,
+                    RoleName = u.Role.RoleName,
+
+                    PreferredProgramName = u.PreferredProgram != null
+                        ? u.PreferredProgram.ProgramName
+                        : null,
+
+                    AccountStatus = u.AccountStatus,
+
+                    FollowersCount = _context.Follows.Count(f =>
+                        f.FollowingID == u.UserID &&
+                        f.Follower.AccountStatus == "Approved"),
+
+                    FollowingCount = _context.Follows.Count(f =>
+                        f.FollowerID == u.UserID &&
+                        f.Following.AccountStatus == "Approved"),
+
+                    IsFollowing = _context.Follows.Any(f =>
+                        f.FollowerID == currentUserId &&
+                        f.FollowingID == u.UserID)
+                })
+                .FirstOrDefaultAsync();
+
+            if (profile == null)
+            {
+                return NotFound("User not found.");
+            }
+
+            return Ok(profile);
+        }
+
         [HttpPost("Register")]
         public async Task<ActionResult<UserResponseDto>> Register(
             [FromBody] RegisterUserDto registerDto)

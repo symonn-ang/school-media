@@ -1,11 +1,23 @@
-import { useEffect, useState, type FormEvent, type ChangeEvent } from "react";
-import { Camera, Pencil } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import {
+    useEffect,
+    useState,
+    type FormEvent,
+    type ChangeEvent,
+} from "react";
+import { Camera, Pencil, Users, ChevronDown } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
 
 import { useAuth } from "../context/AuthContext";
 import { usePosts } from "../context/PostsContext";
 
-import userService, { type AcademicProgram } from "../services/userService";
+import userService, {
+    type AcademicProgram,
+    type PublicUserProfile,
+} from "../services/userService";
+
+import followService, {
+    type UserFollow,
+} from "../services/followService";
 
 import HcdcBuil from "../assets/hcdc_building.avif";
 
@@ -13,9 +25,12 @@ import Avatar from "../components/ui/Avatar";
 import Button from "../components/ui/Button";
 import Modal from "../components/ui/Modal";
 import Card from "../components/ui/Card";
+
 import Post from "../features/posts/Post";
 import EditPostModal from "../features/posts/EditPostModal";
 import type { PostData } from "../features/posts/Post";
+
+type FollowListType = "followers" | "following";
 
 export default function ProfilePage() {
     const { user, updateUser } = useAuth();
@@ -30,6 +45,14 @@ export default function ProfilePage() {
     } = usePosts();
 
     const navigate = useNavigate();
+    const { userId } = useParams();
+
+    const [postView, setPostView] = useState<"posts" | "liked">("posts");
+    const [isPostViewMenuOpen, setIsPostViewMenuOpen] = useState(false);
+
+    const [profile, setProfile] = useState<PublicUserProfile | null>(null);
+    const [isLoadingProfile, setIsLoadingProfile] = useState(true);
+    const [pageError, setPageError] = useState("");
 
     const [isEditing, setIsEditing] = useState(false);
     const [editingPost, setEditingPost] = useState<PostData | null>(null);
@@ -51,16 +74,72 @@ export default function ProfilePage() {
     const [error, setError] = useState("");
     const [success, setSuccess] = useState("");
 
-    // Clean up temporary profile picture previews.
+    const [isFollowActionLoading, setIsFollowActionLoading] =
+        useState(false);
+
+    const [isFollowListOpen, setIsFollowListOpen] = useState(false);
+    const [followListType, setFollowListType] =
+        useState<FollowListType>("followers");
+
+    const [followList, setFollowList] = useState<UserFollow[]>([]);
+    const [isLoadingFollowList, setIsLoadingFollowList] = useState(false);
+
+    const isOwnProfile =
+        !!profile && !!user && profile.userID === user.userID;
+
+    // Load the selected profile.
     useEffect(() => {
-        return () => {
-            if (previewProfilePicture) {
-                URL.revokeObjectURL(previewProfilePicture);
+        if (!user) return;
+
+        let isActive = true;
+
+        const loadProfile = async () => {
+            setIsLoadingProfile(true);
+            setPageError("");
+            setProfile(null);
+
+            const targetUserId = userId
+                ? Number(userId)
+                : user.userID;
+
+            if (
+                !Number.isInteger(targetUserId) ||
+                targetUserId <= 0
+            ) {
+                setPageError("Invalid user profile.");
+                setIsLoadingProfile(false);
+                return;
+            }
+
+            try {
+                const data = await userService.getProfile(targetUserId);
+
+                if (isActive) {
+                    setProfile(data);
+                }
+            } catch (error) {
+                console.error("Failed to load profile:", error);
+
+                if (isActive) {
+                    setPageError(
+                        "Unable to load this profile. The user may not exist or may not be available."
+                    );
+                }
+            } finally {
+                if (isActive) {
+                    setIsLoadingProfile(false);
+                }
             }
         };
-    }, [previewProfilePicture]);
 
-    // Load academic programs.
+        loadProfile();
+
+        return () => {
+            isActive = false;
+        };
+    }, [user, userId]);
+
+    // Load academic programs for the profile editor.
     useEffect(() => {
         const loadPrograms = async () => {
             try {
@@ -74,23 +153,66 @@ export default function ProfilePage() {
         loadPrograms();
     }, []);
 
+    // Clean up temporary profile picture previews.
+    useEffect(() => {
+        return () => {
+            if (previewProfilePicture) {
+                URL.revokeObjectURL(previewProfilePicture);
+            }
+        };
+    }, [previewProfilePicture]);
+
     if (!user) return null;
 
-    const currentUserName = `${user.firstName} ${user.lastName}`;
+    if (isLoadingProfile) {
+        return (
+            <div className="py-10 text-center text-sm text-muted">
+                Loading profile...
+            </div>
+        );
+    }
 
-    const selectedProgram = programs.find(
-        (program) => program.programID === user.preferredProgramID
-    );
+    if (pageError || !profile) {
+        return (
+            <div className="bg-surface border border-border rounded-2xl p-8 text-center">
+                <p className="font-medium text-foreground">
+                    {pageError || "Profile not found."}
+                </p>
 
-    const myPosts = posts.filter(
-        (post) => post.userId === user.userID
-    );
+                <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-4"
+                    onClick={() => navigate("/")}
+                >
+                    Go home
+                </Button>
+            </div>
+        );
+    }
 
-    // Open profile editor with the current saved values.
+    const currentUserName = `${profile.firstName} ${profile.lastName}`;
+
+    const profilePosts = isOwnProfile
+        ? postView === "posts"
+            ? posts.filter((post) => post.userId === user.userID)
+            : posts.filter(
+                (post) =>
+                    post.isLiked &&
+                    post.userId !== user.userID
+            )
+        : posts.filter(
+            (post) => post.userId === profile.userID
+        );
+
+    // Open the profile editor with saved values.
     const handleOpenEditor = () => {
-        setFirstName(user.firstName);
-        setLastName(user.lastName);
-        setBio(user.bio ?? "");
+        if (!isOwnProfile) return;
+
+        setFirstName(profile.firstName);
+        setLastName(profile.lastName);
+        setBio(profile.bio ?? "");
+
         setPreferredProgramID(
             user.preferredProgramID?.toString() ?? ""
         );
@@ -117,14 +239,15 @@ export default function ProfilePage() {
     ) => {
         event.preventDefault();
 
+        if (!isOwnProfile) return;
+
         setError("");
         setSuccess("");
         setIsSaving(true);
 
         try {
-            let profilePicture = user.profilePicture;
+            let profilePicture = profile.profilePicture;
 
-            // Upload the selected picture only when saving.
             if (selectedProfilePicture) {
                 profilePicture =
                     await userService.uploadProfilePicture(
@@ -143,6 +266,26 @@ export default function ProfilePage() {
             };
 
             await userService.updateMe(updatedProfile);
+
+            const selectedProgram = programs.find(
+                (program) =>
+                    program.programID ===
+                    updatedProfile.preferredProgramID
+            );
+
+            setProfile((current) =>
+                current
+                    ? {
+                        ...current,
+                        firstName: updatedProfile.firstName,
+                        lastName: updatedProfile.lastName,
+                        bio: updatedProfile.bio,
+                        profilePicture: updatedProfile.profilePicture,
+                        preferredProgramName:
+                            selectedProgram?.programName ?? null,
+                    }
+                    : current
+            );
 
             updateUser({
                 firstName: updatedProfile.firstName,
@@ -199,6 +342,83 @@ export default function ProfilePage() {
         event.target.value = "";
     };
 
+    // Follow or unfollow the displayed user.
+    const handleFollowToggle = async () => {
+        if (!profile || isOwnProfile || isFollowActionLoading) return;
+
+        setIsFollowActionLoading(true);
+
+        try {
+            if (profile.isFollowing) {
+                await followService.unfollowUser(profile.userID);
+
+                setProfile((current) =>
+                    current
+                        ? {
+                            ...current,
+                            isFollowing: false,
+                            followersCount: Math.max(
+                                0,
+                                current.followersCount - 1
+                            ),
+                        }
+                        : current
+                );
+            } else {
+                await followService.followUser(profile.userID);
+
+                setProfile((current) =>
+                    current
+                        ? {
+                            ...current,
+                            isFollowing: true,
+                            followersCount: current.followersCount + 1,
+                        }
+                        : current
+                );
+            }
+        } catch (error) {
+            console.error("Failed to update follow status:", error);
+            alert("Unable to update follow status. Please try again.");
+        } finally {
+            setIsFollowActionLoading(false);
+        }
+    };
+
+    // Load the selected follower/following list.
+    const handleOpenFollowList = async (type: FollowListType) => {
+        setFollowListType(type);
+        setFollowList([]);
+        setIsFollowListOpen(true);
+        setIsLoadingFollowList(true);
+
+        try {
+            const data =
+                type === "followers"
+                    ? await followService.getFollowers(profile.userID)
+                    : await followService.getFollowing(profile.userID);
+
+            setFollowList(data);
+        } catch (error) {
+            console.error(`Failed to load ${type}:`, error);
+            alert(`Unable to load ${type}. Please try again.`);
+            setIsFollowListOpen(false);
+        } finally {
+            setIsLoadingFollowList(false);
+        }
+    };
+
+    // Navigate to a selected user's profile.
+    const handleOpenUserProfile = (userId: number) => {
+        setIsFollowListOpen(false);
+
+        if (userId === user.userID) {
+            navigate("/profile");
+        } else {
+            navigate(`/profile/${userId}`);
+        }
+    };
+
     // Post interactions.
     const handleLike = (postId: number) => {
         toggleLike(postId);
@@ -244,7 +464,7 @@ export default function ProfilePage() {
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-6 bg-black/5">
 
             {/* Profile section */}
             <div
@@ -260,7 +480,7 @@ export default function ProfilePage() {
                 <div className="relative z-10">
                     <div className="flex flex-col sm:flex-row sm:items-start gap-5">
                         <Avatar
-                            src={user.profilePicture}
+                            src={profile.profilePicture}
                             name={currentUserName}
                             size="xl"
                         />
@@ -273,33 +493,86 @@ export default function ProfilePage() {
                                     </h1>
 
                                     <p className="text-sm text-white/80 mt-1">
-                                        {user.email}
+                                        @{profile.email}
                                     </p>
                                 </div>
 
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="border-white text-white hover:bg-white/10"
-                                    onClick={handleOpenEditor}
-                                >
-                                    <Pencil size={16} />
-                                    Edit profile
-                                </Button>
+                                {isOwnProfile ? (
+                                    <Button
+                                        variant="outline"
+                                        size="sm"
+                                        className="border-white text-white hover:bg-white/10"
+                                        onClick={handleOpenEditor}
+                                    >
+                                        <Pencil size={16} />
+                                        Edit profile
+                                    </Button>
+                                ) : (
+                                    <Button
+                                        variant={
+                                            profile.isFollowing
+                                                ? "outline"
+                                                : "primary"
+                                        }
+                                        size="sm"
+                                        className={
+                                            profile.isFollowing
+                                                ? "border-white text-white hover:bg-white/10"
+                                                : ""
+                                        }
+                                        onClick={handleFollowToggle}
+                                        disabled={isFollowActionLoading}
+                                    >
+                                        <Users size={16} />
+                                        {isFollowActionLoading
+                                            ? "Please wait..."
+                                            : profile.isFollowing
+                                                ? "Unfollow"
+                                                : "Follow"}
+                                    </Button>
+                                )}
                             </div>
 
                             <p className="text-white mt-4 whitespace-pre-wrap">
-                                {user.bio || "No bio added yet."}
+                                {profile.bio || "No bio added yet."}
                             </p>
 
-                            <div className="flex flex-wrap gap-x-5 gap-y-2 mt-4 text-sm text-white/80">
-                                <span>{user.roleName}</span>
+                            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 text-sm text-white/80">
+                                <span>{profile.roleName}</span>
 
-                                {selectedProgram && (
-                                    <span>{selectedProgram.programName}</span>
+                                {profile.preferredProgramName && (
+                                    <span>
+                                        {profile.preferredProgramName}
+                                    </span>
                                 )}
 
-                                <span>{user.accountStatus}</span>
+                                <span>{profile.accountStatus}</span>
+
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        handleOpenFollowList("followers")
+                                    }
+                                    className="hover:text-white hover:underline cursor-pointer"
+                                >
+                                    <strong className="text-white">
+                                        {profile.followersCount}
+                                    </strong>{" "}
+                                    Followers
+                                </button>
+
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        handleOpenFollowList("following")
+                                    }
+                                    className="hover:text-white hover:underline cursor-pointer"
+                                >
+                                    <strong className="text-white">
+                                        {profile.followingCount}
+                                    </strong>{" "}
+                                    Following
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -318,36 +591,93 @@ export default function ProfilePage() {
                 </div>
             </div>
 
-            {/* User's posts */}
+            {/* Profile posts */}
             <section className="space-y-4">
-                <h2 className="inline-block border border-border px-4 py-2 text-xl font-bold text-foreground">
-                    Your Posts
-                </h2>
+                <div className="relative inline-block">
+                    {isOwnProfile ? (
+                        <>
+                            <button
+                                type="button"
+                                onClick={() =>
+                                    setIsPostViewMenuOpen((current) => !current)
+                                }
+                                aria-expanded={isPostViewMenuOpen}
+                                className="flex items-center gap-2 px-4 py-0 text-xl font-bold text-foreground cursor-pointer hover:text-brand-red transition-colors"
+                            >
+                                {postView === "posts" ? "Your Posts" : "Liked Posts"}
+
+                                <ChevronDown
+                                    size={20}
+                                    className={`transition-transform ${isPostViewMenuOpen ? "rotate-180" : ""
+                                        }`}
+                                />
+                            </button>
+
+                            {isPostViewMenuOpen && (
+                                <div className="absolute left-4 top-full z-20 mt-2 w-44 rounded-xl border border-border bg-surface shadow-lg py-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setPostView("posts");
+                                            setIsPostViewMenuOpen(false);
+                                        }}
+                                        className={`w-full px-4 py-2 text-left text-sm cursor-pointer transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 ${postView === "posts"
+                                            ? "font-semibold text-brand-red"
+                                            : "text-foreground"
+                                            }`}
+                                    >
+                                        Your Posts
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setPostView("liked");
+                                            setIsPostViewMenuOpen(false);
+                                        }}
+                                        className={`w-full px-4 py-2 text-left text-sm cursor-pointer transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800 ${postView === "liked"
+                                            ? "font-semibold text-brand-red"
+                                            : "text-foreground"
+                                            }`}
+                                    >
+                                        Liked Posts
+                                    </button>
+                                </div>
+                            )}
+                        </>
+                    ) : (
+                        <h2 className="px-4 py-0 text-xl font-bold text-foreground">
+                            {profile.firstName}'s Posts
+                        </h2>
+                    )}
+                </div>
 
                 {postsLoading ? (
                     <p className="text-muted text-sm">
-                        Loading your posts...
+                        Loading posts...
                     </p>
-                ) : myPosts.length === 0 ? (
-                    <div className="bg-surface border border-border rounded-2xl p-8 text-center">
+                ) : profilePosts.length === 0 ? (
+                    <div className="bg-surface border border-border p-8 text-center">
                         <p className="font-medium text-foreground">
-                            You haven't posted anything yet.
+                            {isOwnProfile
+                                ? postView === "posts"
+                                    ? "You haven't posted anything yet."
+                                    : "You haven't liked any posts yet."
+                                : `${profile.firstName} hasn't posted anything yet.`}
                         </p>
 
                         <p className="text-sm text-muted mt-1">
-                            Your posts will appear here.
+                            Posts will appear here.
                         </p>
                     </div>
                 ) : (
                     <div className="space-y-0">
-                        {myPosts.map((post) => (
+                        {profilePosts.map((post) => (
                             <Card key={post.id}>
                                 <Post
                                     post={{
                                         ...post,
-                                        authorName: currentUserName,
-                                        email: user.email,
-                                        avatarUrl: user.profilePicture,
+                                        isOwn: post.userId === user.userID,
                                     }}
                                     onOpen={handleOpenPost}
                                     onLike={handleLike}
@@ -374,7 +704,7 @@ export default function ProfilePage() {
                     {/* Profile picture */}
                     <div className="flex items-center gap-4">
                         <Avatar
-                            src={previewProfilePicture ?? user.profilePicture}
+                            src={previewProfilePicture ?? profile.profilePicture}
                             name={currentUserName}
                             size="xl"
                         />
@@ -499,7 +829,7 @@ export default function ProfilePage() {
 
                         <input
                             type="email"
-                            value={user.email}
+                            value={profile.email}
                             disabled
                             className="w-full rounded-xl border border-border bg-background px-3 py-2 text-muted opacity-70 cursor-not-allowed"
                         />
@@ -509,7 +839,6 @@ export default function ProfilePage() {
                         </p>
                     </div>
 
-                    {/* Error message */}
                     {error && (
                         <p className="text-sm text-red-500">
                             {error}
@@ -534,6 +863,70 @@ export default function ProfilePage() {
                         </Button>
                     </div>
                 </form>
+            </Modal>
+
+            {/* Followers / Following modal */}
+            <Modal
+                isOpen={isFollowListOpen}
+                onClose={() => setIsFollowListOpen(false)}
+                title={
+                    followListType === "followers"
+                        ? "Followers"
+                        : "Following"
+                }
+                maxWidth="max-w-md"
+            >
+                <div className="max-h-[60vh] overflow-y-auto">
+                    {isLoadingFollowList ? (
+                        <p className="py-6 text-center text-sm text-muted">
+                            Loading users...
+                        </p>
+                    ) : followList.length === 0 ? (
+                        <p className="py-6 text-center text-sm text-muted">
+                            {followListType === "followers"
+                                ? "No followers yet."
+                                : "Not following anyone yet."}
+                        </p>
+                    ) : (
+                        <div className="divide-y divide-border">
+                            {followList.map((followUser) => (
+                                <button
+                                    key={followUser.userID}
+                                    type="button"
+                                    onClick={() =>
+                                        handleOpenUserProfile(
+                                            followUser.userID
+                                        )
+                                    }
+                                    className="flex w-full items-center gap-3 p-3 text-left rounded-lg cursor-pointer transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                                >
+                                    <Avatar
+                                        src={followUser.profilePicture}
+                                        name={`${followUser.firstName} ${followUser.lastName}`}
+                                        size="md"
+                                    />
+
+                                    <div className="flex flex-col min-w-0">
+                                        <div>
+                                            <span className="font-medium text-sm text-foreground">
+                                                {followUser.firstName} {followUser.lastName}
+                                            </span>
+                                            {" "}
+                                            <span className="text-xs text-muted truncate">
+                                                @{followUser.email}
+                                            </span>
+                                        </div>
+
+                                        <span className="text-xs text-muted">
+                                            {followUser.roleName}
+                                        </span>
+                                    </div>
+
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
             </Modal>
 
             {/* Edit post modal */}

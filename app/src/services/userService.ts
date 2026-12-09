@@ -14,6 +14,21 @@ export type ProfileUpdateData = {
     preferredProgramID: number | null;
 };
 
+export type PublicUserProfile = {
+    userID: number;
+    email: string;
+    firstName: string;
+    lastName: string;
+    bio: string | null;
+    profilePicture: string | null;
+    roleName: string;
+    preferredProgramName: string | null;
+    accountStatus: string;
+    followersCount: number;
+    followingCount: number;
+    isFollowing: boolean;
+};
+
 const userService = {
     getMe: async (): Promise<User> => {
         const response = await api.get<User>("/Users/Me");
@@ -31,7 +46,7 @@ const userService = {
 
         return response.data;
     },
-    
+
     uploadProfilePicture: async (file: File): Promise<string> => {
         const formData = new FormData();
         formData.append("file", file);
@@ -42,6 +57,14 @@ const userService = {
         );
 
         return response.data.profilePicture;
+    },
+
+    getProfile: async (userId: number): Promise<PublicUserProfile> => {
+        const response = await api.get<PublicUserProfile>(
+            `/Users/${userId}`
+        );
+
+        return response.data;
     },
 };
 
