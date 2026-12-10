@@ -77,7 +77,7 @@ namespace api.Controllers
 
             _context.CommentLikes.Add(commentLike);
 
-            comment.LikeCount++;
+            //comment.LikeCount++;
 
             // Notify the comment owner, but not when liking their own comment.
             if (comment.UserID != userId.Value)
@@ -97,6 +97,7 @@ namespace api.Controllers
             }
 
             await _context.SaveChangesAsync();
+            await _context.Entry(comment).ReloadAsync();
 
             return Ok(new
             {
@@ -140,12 +141,13 @@ namespace api.Controllers
 
             _context.CommentLikes.Remove(commentLike);
 
-            comment.LikeCount = Math.Max(
-                0,
-                comment.LikeCount - 1
-            );
+            //comment.LikeCount = Math.Max(
+            //    0,
+            //    comment.LikeCount - 1
+            //);
 
             await _context.SaveChangesAsync();
+            await _context.Entry(comment).ReloadAsync();
 
             return Ok(new
             {
