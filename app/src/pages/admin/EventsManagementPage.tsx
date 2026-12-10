@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Plus, Search, Pencil, Trash2, CalendarDays } from "lucide-react";
-
+import formatDateTime from "../../utils/formatDateTime";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import Modal from "../../components/ui/Modal";
@@ -293,7 +293,7 @@ export default function EventsManagementPage() {
                                     Created by {event.creatorFirstName}{" "}
                                     {event.creatorLastName}
                                     {" · "}
-                                    {new Date(event.createdAt).toLocaleDateString()}
+                                    {formatDateTime(event.createdAt)}
                                 </p>
                             </div>
 

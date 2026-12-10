@@ -344,7 +344,11 @@ export function PostsProvider({ children }: { children: ReactNode }) {
 
     // Delete a post through the API
     const removePost = async (postId: number) => {
-        await postService.deletePost(postId);
+        if (user?.roleName === "Admin") {
+            await postService.adminDeletePost(postId);
+        } else {
+            await postService.deletePost(postId);
+        }
 
         setPosts(currentPosts =>
             currentPosts.filter(post => post.id !== postId)
@@ -431,7 +435,11 @@ export function PostsProvider({ children }: { children: ReactNode }) {
 
     // Delete a comment through the API
     const removeComment = async (commentId: number, postId: number) => {
-        await postService.deleteComment(commentId);
+        if (user?.roleName === "Admin") {
+            await postService.adminDeleteComment(commentId);
+        } else {
+            await postService.deleteComment(commentId);
+        }
 
         setComments(currentComments => ({
             ...currentComments,
@@ -453,6 +461,7 @@ export function PostsProvider({ children }: { children: ReactNode }) {
 
         await loadCommentedPosts();
     };
+
 
     return (
         <PostsContext.Provider

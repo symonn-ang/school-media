@@ -7,7 +7,7 @@ import Button from "../components/ui/Button";
 import Card from "../components/ui/Card";
 import PostFeed from "../features/posts/PostFeed";
 import EditPostModal from "../features/posts/EditPostModal";
-
+import { useAuth } from "../context/AuthContext";
 import { usePosts } from "../context/PostsContext";
 
 import userService, {
@@ -22,7 +22,7 @@ import type { PostData } from "../features/posts/Post";
 export default function ExplorePage() {
     const navigate = useNavigate();
     const [searchParams, setSearchParams] = useSearchParams();
-
+    const { user } = useAuth();
     const routeQuery = searchParams.get("q") ?? "";
 
     const {
@@ -418,6 +418,7 @@ export default function ExplorePage() {
                         onDelete={handleDelete}
                         onReport={handleReport}
                         onEdit={post => setEditingPost(post)}
+                        isAdmin={user?.roleName === "Admin"}
                     />
                 )}
             </section>

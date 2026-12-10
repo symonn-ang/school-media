@@ -160,7 +160,7 @@ export default function PostPage() {
             await removeComment(commentId, post.id);
         } catch (error) {
             console.error("Failed to delete comment:", error);
-            alert("Unable to delete your reply. Please try again.");
+            alert("Unable to delete this reply. Please try again.");
         }
     };
 
@@ -268,6 +268,7 @@ export default function PostPage() {
                     onEdit={(selectedPost) => setEditingPost(selectedPost)}
                     showCommentButton={false}
                     isClickable={false}
+                    isAdmin={user?.roleName === "Admin"}
                 />
             </Card>
 
@@ -344,8 +345,8 @@ export default function PostPage() {
                             <article
                                 id={`comment-${comment.id}`}
                                 className={`p-4 transition-colors ${Number(targetCommentId) === comment.id
-                                        ? "bg-brand-red/5 ring-2 ring-inset ring-brand-red/40"
-                                        : ""
+                                    ? "bg-brand-red/5 ring-2 ring-inset ring-brand-red/40"
+                                    : ""
                                     }`}
                             >
                                 <div className="flex items-start gap-3">
@@ -423,6 +424,35 @@ export default function PostPage() {
                                                                     className="w-full px-4 py-2 text-left text-sm text-foreground rounded-b-xl hover:bg-brand-red/10 hover:text-brand-red cursor-pointer transition-colors"
                                                                 >
                                                                     Delete comment
+                                                                </button>
+                                                            </>
+                                                        ) : user?.roleName === "Admin" ? (
+                                                            <>
+                                                                {user?.roleName === "Admin" && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => {
+                                                                            setOpenCommentMenuId(null);
+                                                                            handleDeleteComment(comment.id);
+                                                                        }}
+                                                                        className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-brand-red/10 hover:text-brand-red rounded-t-xl cursor-pointer transition-colors"
+                                                                    >
+                                                                        Delete comment
+                                                                    </button>
+                                                                )}
+
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => {
+                                                                        setOpenCommentMenuId(null);
+                                                                        setReportingCommentId(comment.id);
+                                                                        setReportReason("");
+                                                                        setReportDetails("");
+                                                                        setReportError("");
+                                                                    }}
+                                                                    className={`w-full px-4 py-2 text-left text-sm text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer transition-colors ${user?.roleName === "Admin" ? "rounded-b-xl" : "rounded-xl"}`}
+                                                                >
+                                                                    Report comment
                                                                 </button>
                                                             </>
                                                         ) : (

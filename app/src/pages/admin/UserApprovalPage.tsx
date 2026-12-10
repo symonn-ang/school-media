@@ -9,7 +9,7 @@ import {
     Users,
 } from "lucide-react";
 import axios from "axios";
-
+import formatDateTime from "../../utils/formatDateTime";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
@@ -29,14 +29,6 @@ function getErrorMessage(error: unknown) {
     }
 
     return "Something went wrong. Please try again.";
-}
-
-function formatDate(date: string) {
-    return new Date(date).toLocaleDateString([], {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-    });
 }
 
 function getStatusStyle(status: string) {
@@ -225,11 +217,10 @@ export default function UserApprovalPage() {
                         <button
                             key={status}
                             onClick={() => setFilter(status)}
-                            className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-                                filter === status
+                            className={`rounded-lg px-4 py-2 text-sm font-medium transition ${filter === status
                                     ? "bg-brand-red text-white cursor-pointer"
                                     : "dark:hover:bg-neutral-800 cursor-pointer hover:bg-neutral-100"
-                            }`}
+                                }`}
                         >
                             {status}
                         </button>
@@ -281,40 +272,41 @@ export default function UserApprovalPage() {
                                             {user.email}
                                         </p>
                                         <p className="mt-1 text-xs text-secondary">
-                                            {user.preferredProgramName || "No program"} · {user.roleName} · Joined {formatDate(user.createdAt)}
+                                            {user.preferredProgramName || "No program"} · {user.roleName} · Joined {formatDateTime(user.createdAt)}
                                         </p>
                                     </div>
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-2">
+                                <div className="flex flex-wrap items-center gap-3 lg:shrink-0">
                                     <span className={`rounded-full px-3 py-1 text-xs font-semibold ${getStatusStyle(user.accountStatus)}`}>
                                         {user.accountStatus}
                                     </span>
 
                                     {user.accountStatus === "Pending" && (
-                                        <>
+                                        <div className="flex shrink-0 items-center gap-2">
                                             <Button
                                                 onClick={() => {
                                                     setSelectedUser(user);
                                                     setSelectedAction("approve");
                                                 }}
-                                                className="flex items-center gap-1"
+                                                className="flex shrink-0 items-center gap-1 whitespace-nowrap"
                                             >
                                                 <UserCheck size={15} />
                                                 Approve
                                             </Button>
+
                                             <Button
                                                 onClick={() => {
                                                     setSelectedUser(user);
                                                     setSelectedAction("reject");
                                                 }}
                                                 variant="outline"
-                                                className="flex items-center gap-1"
+                                                className="flex shrink-0 items-center gap-1 whitespace-nowrap hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
                                             >
                                                 <UserX size={15} />
                                                 Reject
                                             </Button>
-                                        </>
+                                        </div>
                                     )}
 
                                     {user.accountStatus === "Approved" && (
@@ -324,7 +316,7 @@ export default function UserApprovalPage() {
                                                 setSelectedAction("suspend");
                                             }}
                                             variant="outline"
-                                            className="flex items-center gap-1"
+                                            className="flex items-center gap-1 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
                                         >
                                             <ShieldBan size={15} />
                                             Suspend

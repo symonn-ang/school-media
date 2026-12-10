@@ -297,6 +297,13 @@ namespace api.Controllers
                 return NotFound("Comment not found.");
             }
 
+            _context.AuditLogs.Add(new AuditLog
+            {
+                UserID = adminId,
+                Action = "CommentRemovedByAdmin",
+                Details = $"Admin {adminId} removed comment {comment.CommentID} from post {comment.PostID}, created by user {comment.UserID}."
+            });
+
             return await SoftDeleteComment(comment, adminId);
         }
 

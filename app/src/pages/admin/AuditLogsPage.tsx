@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search, ClipboardList, RefreshCw } from "lucide-react";
-
+import formatDateTime from "../../utils/formatDateTime";
 import Card from "../../components/ui/Card";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
 import adminService from "../../services/adminService";
@@ -201,7 +201,7 @@ export default function AuditLogsPage() {
                             </div>
 
                             <p className="text-xs text-text-secondary shrink-0">
-                                {new Date(log.createdAt).toLocaleString()}
+                                {formatDateTime(log.createdAt)}
                             </p>
                         </div>
                     ))}

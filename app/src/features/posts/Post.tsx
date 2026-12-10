@@ -28,9 +28,21 @@ type PostProps = {
     onEdit: (post: PostData) => void;
     showCommentButton?: boolean;
     isClickable?: boolean;
+    isAdmin?: boolean;
 };
 
-export default function Post({ post, onOpen, onLike, onComment, onDelete, onReport, onEdit, showCommentButton = true, isClickable = true }: PostProps) {
+export default function Post({
+    post,
+    onOpen,
+    onLike,
+    onComment,
+    onDelete,
+    onReport,
+    onEdit,
+    isAdmin = false,
+    showCommentButton = true,
+    isClickable = true
+}: PostProps) {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
     const [isReportOpen, setIsReportOpen] = useState(false);
@@ -140,8 +152,7 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
                                                     setIsMenuOpen(false);
                                                     onEdit(post);
                                                 }}
-                                                className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-neutral-100 rounded-t-xl py-2
-                                            dark:hover:bg-neutral-800 cursor-pointer transition-colors"
+                                                className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-neutral-100 rounded-t-xl dark:hover:bg-neutral-800 cursor-pointer transition-colors"
                                             >
                                                 Edit post
                                             </button>
@@ -157,7 +168,32 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
                                                 Delete post
                                             </button>
                                         </>
+                                    ) : isAdmin ? (
+                                        <>
+                                            {isAdmin && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setIsMenuOpen(false);
+                                                        setIsDeleteConfirmOpen(true);
+                                                    }}
+                                                    className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-brand-red/10 hover:text-brand-red rounded-t-xl cursor-pointer transition-colors"
+                                                >
+                                                    Delete post
+                                                </button>
+                                            )}
 
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setIsMenuOpen(false);
+                                                    setIsReportOpen(true);
+                                                }}
+                                                className={`w-full px-4 py-2 text-left text-sm text-foreground hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer transition-colors ${isAdmin ? "rounded-b-xl" : "rounded-xl"}`}
+                                            >
+                                                Report post
+                                            </button>
+                                        </>
                                     ) : (
                                         <button
                                             type="button"
@@ -165,8 +201,7 @@ export default function Post({ post, onOpen, onLike, onComment, onDelete, onRepo
                                                 setIsMenuOpen(false);
                                                 setIsReportOpen(true);
                                             }}
-                                            className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-neutral-100 rounded-xl py-2
-                                            dark:hover:bg-neutral-800 cursor-pointer transition-colors"
+                                            className="w-full px-4 py-2 text-left text-sm text-foreground hover:bg-neutral-100 rounded-xl dark:hover:bg-neutral-800 cursor-pointer transition-colors"
                                         >
                                             Report post
                                         </button>

@@ -352,6 +352,7 @@ export default function HomePage() {
                         onDelete={handleDelete}
                         onReport={handleReport}
                         onEdit={post => setEditingPost(post)}
+                        isAdmin={user?.roleName === "Admin"}
                     />
                 )
             ) : postsLoading || forYouLoading ? (
@@ -371,6 +372,7 @@ export default function HomePage() {
                     onDelete={handleDelete}
                     onReport={handleReport}
                     onEdit={post => setEditingPost(post)}
+                    isAdmin={user?.roleName === "Admin"}
                 />
             )}
 

@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
-
+import formatDateTime from "../../utils/formatDateTime";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
@@ -34,13 +34,6 @@ function getErrorMessage(error: unknown): string {
     }
 
     return "Something went wrong. Please try again.";
-}
-
-function formatDate(date: string) {
-    return new Date(date).toLocaleString([], {
-        dateStyle: "medium",
-        timeStyle: "short",
-    });
 }
 
 function getStatusStyle(status: string) {
@@ -309,7 +302,7 @@ export default function ReportsPage() {
                                     </div>
 
                                     <span className="text-xs text-secondary">
-                                        {formatDate(report.createdAt)}
+                                        {formatDateTime(report.createdAt)}
                                     </span>
                                 </div>
 
@@ -396,7 +389,7 @@ export default function ReportsPage() {
                                     <p className="text-xs text-secondary">
                                         Reviewed by {report.reviewerFirstName} {report.reviewerLastName}
                                         {" · "}
-                                        {formatDate(report.reviewedAt)}
+                                        {formatDateTime(report.reviewedAt)}
                                     </p>
                                 )}
                             </div>

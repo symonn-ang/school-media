@@ -8,7 +8,7 @@ import {
     Activity,
     RefreshCw,
 } from "lucide-react";
-
+import formatDateTime from "../../utils/formatDateTime";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import LoadingSpinner from "../../components/ui/LoadingSpinner";
@@ -27,12 +27,12 @@ type DashboardData = {
     logs: AdminAuditLog[];
 };
 
-function formatDate(date: string) {
-    return new Date(date).toLocaleString([], {
-        dateStyle: "medium",
-        timeStyle: "short",
-    });
-}
+// function formatDate(date: string) {
+//     return new Date(date).toLocaleString([], {
+//         dateStyle: "medium",
+//         timeStyle: "short",
+//     });
+// }
 
 export default function AdminDashboard() {
     const [data, setData] = useState<DashboardData>({
@@ -248,7 +248,7 @@ export default function AdminDashboard() {
                                 </div>
 
                                 <span className="shrink-0 text-xs text-secondary">
-                                    {formatDate(log.createdAt)}
+                                    {formatDateTime(log.createdAt)}
                                 </span>
                             </div>
                         ))}

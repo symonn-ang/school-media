@@ -148,7 +148,15 @@ const postService = {
 
     deletePost: async (id: number): Promise<void> => {
         await api.delete(`/Posts/DeletePost/${id}`);
-    }
+    },
+
+    adminDeletePost: async (id: number): Promise<void> => {
+        await api.delete(`/Posts/AdminDeletePost/${id}`);
+    },
+
+    adminDeleteComment: async (id: number): Promise<void> => {
+        await api.delete(`/Comments/AdminDeleteComment/${id}`);
+    },
 };
 
 export default postService;
