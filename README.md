@@ -67,16 +67,13 @@ school-media/
 │   └── Migrations/
 │
 ├── app/                  # React + Vite frontend
-│   ├── public/
-│   └── src/
-│       ├── components/
-│       ├── context/
-│       ├── pages/
-│       ├── routes/
-│       └── services/
-│
-└── .github/
-    └── workflows/        # Azure deployment workflow
+    ├── public/
+    └── src/
+        ├── components/
+        ├── context/
+        ├── pages/
+        ├── routes/
+        └── services/
 ```
 
 ## Local Setup
@@ -89,8 +86,6 @@ cd school-media
 ```
 
 ### 2. Run the backend
-
-Configure the database connection, JWT settings, and Azure Storage connection using User Secrets or local configuration.
 
 Apply database migrations:
 
