@@ -118,18 +118,6 @@ Start the development server:
 npm run dev
 ```
 
-## Azure Deployment
-
-The project is deployed using separate Azure services:
-
-| Component     | Azure Service         |
-| ------------- | --------------------- |
-| Frontend      | Azure Static Web Apps |
-| Backend       | Azure App Service     |
-| Database      | Azure SQL Database    |
-| Image Storage | Azure Blob Storage    |
-| CI/CD         | GitHub Actions        |
-
 **Live Application:**
 [https://gentle-rock-06e837000.3.azurestaticapps.net/](https://gentle-rock-06e837000.3.azurestaticapps.net/)
 
