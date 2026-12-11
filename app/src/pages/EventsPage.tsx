@@ -71,7 +71,7 @@ export default function EventsPage() {
             </div>
 
             {/* Category Filters */}
-            <Card className="rounded-xl p-4">
+            <Card className="rounded-xl p-4 ml-1 mr-1">
                 <div className="flex items-center gap-2 mb-3">
                     <Megaphone size={18} className="text-muted" />
 

@@ -300,9 +300,9 @@ export default function RightSidebar() {
                             className="w-10 h-10 rounded-full object-cover shrink-0"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold shrink-0">
-                            {user.firstName.charAt(0)}
-                            {user.lastName.charAt(0)}
+                          <div className="w-10 h-10 rounded-full bg-brand-red/10 text-brand-red flex items-center justify-center font-semibold shrink-0">
+                            {user.firstName.charAt(0).toUpperCase()}
+                            {user.lastName.charAt(0).toUpperCase()}
                           </div>
                         )}
 
@@ -450,9 +450,9 @@ export default function RightSidebar() {
                         className="w-9 h-9 rounded-full object-cover shrink-0"
                       />
                     ) : (
-                      <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-semibold shrink-0">
-                        {suggestedUser.firstName.charAt(0)}
-                        {suggestedUser.lastName.charAt(0)}
+                      <div className="w-9 h-9 rounded-full bg-brand-red/10 text-brand-red flex items-center justify-center text-xs font-semibold shrink-0">
+                        {suggestedUser.firstName.charAt(0).toUpperCase()}
+                        {suggestedUser.lastName.charAt(0).toUpperCase()}
                       </div>
                     )}
 

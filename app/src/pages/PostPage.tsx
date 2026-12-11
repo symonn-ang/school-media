@@ -382,6 +382,7 @@ export default function PostPage() {
 
                                                 <span className="text-sm text-muted whitespace-nowrap">
                                                     · {comment.createdAt}
+                                                    {comment.updatedAt && " · (Edited)"}
                                                 </span>
                                             </div>
 

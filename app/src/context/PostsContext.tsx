@@ -16,6 +16,7 @@ export type CommentData = {
     likesCount: number;
     isLiked: boolean;
     isOwn?: boolean;
+    updatedAt: string | null;
 };
 
 type PostsContextType = {
@@ -85,6 +86,7 @@ function mapPost(response: PostResponse, currentUserId?: number): PostData {
         commentsCount: response.commentCount,
         isLiked: response.isLiked,
         isOwn: response.userID === currentUserId,
+        updatedAt: response.updatedAt,
     };
 }
 
@@ -104,6 +106,7 @@ function mapComment(
         likesCount: response.likeCount,
         isLiked: response.isLiked,
         isOwn: response.userID === currentUserId,
+        updatedAt: response.updatedAt,
     };
 }
 
@@ -427,7 +430,11 @@ export function PostsProvider({ children }: { children: ReactNode }) {
             ...currentComments,
             [postId]: (currentComments[postId] ?? []).map(comment =>
                 comment.id === commentId
-                    ? { ...comment, content }
+                    ? {
+                        ...comment,
+                        content,
+                        updatedAt: new Date().toISOString(),
+                    }
                     : comment
             ),
         }));

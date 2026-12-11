@@ -75,7 +75,7 @@ namespace api.Controllers
 
             _context.Likes.Add(like);
 
-            //post.LikeCount++;
+            post.LikeCount++;
 
             // Notify the post owner, but not when liking their own post.
             if (post.UserID != userId.Value)
@@ -95,7 +95,7 @@ namespace api.Controllers
             }
 
             await _context.SaveChangesAsync();
-            await _context.Entry(post).ReloadAsync();
+            //await _context.Entry(post).ReloadAsync();
 
             return Ok(new
             {
@@ -137,10 +137,10 @@ namespace api.Controllers
 
             _context.Likes.Remove(like);
 
-            //post.LikeCount = Math.Max(0, post.LikeCount - 1);
+            post.LikeCount = Math.Max(0, post.LikeCount - 1);
 
             await _context.SaveChangesAsync();
-            await _context.Entry(post).ReloadAsync();
+            //await _context.Entry(post).ReloadAsync();
 
             return Ok(new
             {

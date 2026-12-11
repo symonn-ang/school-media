@@ -16,6 +16,7 @@ export type PostData = {
     commentsCount: number;
     isLiked: boolean;
     isOwn?: boolean;
+    updatedAt?: string | null;
 };
 
 type PostProps = {
@@ -127,6 +128,7 @@ export default function Post({
 
                                 <span className="text-sm text-muted whitespace-nowrap">
                                     · {post.createdAt}
+                                    {post.updatedAt && " · (Edited)"}
                                 </span>
                             </div>
                         </div>

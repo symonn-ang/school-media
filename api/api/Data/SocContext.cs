@@ -388,9 +388,6 @@ namespace api.Data
                 .HasForeignKey(c => c.DeletedBy)
                 .OnDelete(DeleteBehavior.NoAction);
 
-            modelBuilder.Entity<Like>()
-                .ToTable(tb => tb.UseSqlOutputClause(false));
-
         }
     }
 }
