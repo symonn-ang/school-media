@@ -7,7 +7,7 @@ namespace api.Models
     {
         [Key]
         public int PostID { get; set; }
-
+        
         [Required]
         public int UserID { get; set; }
 
@@ -33,7 +33,7 @@ namespace api.Models
         [ForeignKey(nameof(DeletedBy))]
         public User? DeletingUser { get; set; }
 
-        [ForeignKey(nameof(UserID))]
+        [ForeignKey(nameof(UserID))]    
         public User User { get; set; } = null!;
 
         public ICollection<Comment> Comments { get; set; } = new List<Comment>();
