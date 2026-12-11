@@ -138,7 +138,10 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp", policy =>
     {
-        policy.WithOrigins("http://localhost:5173")
+        policy.WithOrigins(
+            "http://localhost:5173",
+            "https://gentle-rock-06e837000.3.azurestaticapps.net"
+            )
               .AllowAnyHeader()
               .AllowAnyMethod();
     });

@@ -9,7 +9,6 @@ import {
   Moon,
   Sun,
   LogOut,
-  SquarePen,
 } from "lucide-react";
 
 import { useNotifications } from "../../context/NotificationContext";

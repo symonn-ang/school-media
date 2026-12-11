@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Search, Users, Compass } from "lucide-react";
+import { Search, Compass } from "lucide-react";
 import type { KeyboardEvent } from "react";
 import Avatar from "../components/ui/Avatar";
 import Button from "../components/ui/Button";

@@ -260,7 +260,7 @@ export default function NotificationPage() {
 
                     <button
                         type="button"
-                        onClick={loadNotifications}
+                        onClick={() => loadNotifications()}
                         className="text-sm font-medium text-brand-red hover:underline cursor-pointer whitespace-nowrap"
                     >
                         Try again
